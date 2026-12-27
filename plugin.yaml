@@ -8,6 +8,10 @@ abi:
   core_abi_version: 6
   plugin_abi_version: 3
   min_lmflow_version: "0.7.0"
+  required_features: []
+  optional_features:
+    - gpu_buffer_v1
+    - graph_reset
 library_target: lmflow_ncnn
 static_library_target: lmflow_ncnn_static
 kernels:
