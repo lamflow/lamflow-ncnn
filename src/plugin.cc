@@ -12,4 +12,8 @@ LMFLOW_REGISTER_KERNEL_AS(TopKClassifyKernel, "TopKClassify");
 
 }  // namespace lmflow_ncnn
 
+#ifdef LMFLOW_DEFINE_KERNEL_PLUGIN_COMPAT_EX
+LMFLOW_DEFINE_KERNEL_PLUGIN_COMPAT_EX("0.7.0", 0ULL, nullptr)
+#else
 LMFLOW_DEFINE_KERNEL_PLUGIN()
+#endif
