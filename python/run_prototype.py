@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Same-YAML Python prototype -> native CLI parity verifier for lmflow-ncnn."""
+"""Same-YAML Python prototype -> native CLI parity verifier for lamflow-ncnn."""
 
 import argparse
 import glob
@@ -23,11 +23,11 @@ def render_yaml(yaml_path: str, vars_map: dict) -> str:
 
 
 def find_plugin_binary(plugin_dir: str) -> str:
-    for pattern in ("*lmflow_ncnn*.so", "*lmflow_ncnn*.dylib", "*lmflow_ncnn*.dll"):
+    for pattern in ("*lamflow_ncnn*.so", "*lamflow_ncnn*.dylib", "*lamflow_ncnn*.dll"):
         hits = glob.glob(os.path.join(plugin_dir, pattern))
         if hits:
             return hits[0]
-    raise FileNotFoundError(f"Could not find lmflow_ncnn plugin in {plugin_dir}")
+    raise FileNotFoundError(f"Could not find lamflow_ncnn plugin in {plugin_dir}")
 
 
 def load_jsonl(path: str):
@@ -54,7 +54,7 @@ def verify_against_reference(rows, num_frames: int, height: int, width: int):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Same-YAML Python vs native CLI parity for lmflow-ncnn")
+    p = argparse.ArgumentParser(description="Same-YAML Python vs native CLI parity for lamflow-ncnn")
     p.add_argument("--cli", required=True)
     p.add_argument("--plugin-dir", required=True)
     p.add_argument("--yaml", default=os.path.join(REPO_ROOT, "pipelines", "edge_classify.yaml"))
@@ -80,7 +80,7 @@ def main():
         "output_path": cli_jsonl,
     }
 
-    env = dict(os.environ, LMFLOW_KERNEL_PATH=args.plugin_dir)
+    env = dict(os.environ, LAMFLOW_KERNEL_PATH=args.plugin_dir)
     cmd = [args.cli, "run", args.yaml, "--json", "--"]
     for k, v in vars_map.items():
         cmd.append(f"{k}={v}")
@@ -92,15 +92,15 @@ def main():
     print(f"[CLI] Same-YAML run verified ({len(cli_rows)} frames, max_err={cli_err:.2e})")
 
     try:
-        import lmflow  # type: ignore
+        import lamflow  # type: ignore
     except ImportError:
-        print("[Python] pylmflow not installed in this environment; verified analytical Python parity against native CLI.")
+        print("[Python] lamflow not installed in this environment; verified analytical Python parity against native CLI.")
         return 0
 
     py_jsonl = os.path.join(args.out_dir, "py_results.jsonl")
     py_vars = dict(vars_map, output_path=py_jsonl)
-    lmflow.load_plugin(find_plugin_binary(args.plugin_dir))
-    with lmflow.Graph.from_yaml(render_yaml(args.yaml, py_vars)) as g:
+    lamflow.load_plugin(find_plugin_binary(args.plugin_dir))
+    with lamflow.Graph.from_yaml(render_yaml(args.yaml, py_vars)) as g:
         g.start()
         g.wait_done()
         err = g.last_error()
@@ -115,7 +115,7 @@ def main():
     ):
         assert c_row["top_class"] == p_row["top_class"]
         assert abs(c_row["top_score"] - p_row["top_score"]) < 1e-6
-    print(f"[Python] Same-YAML pylmflow Graph verified ({len(py_rows)} frames, max_err={py_err:.2e}, exact match with CLI)")
+    print(f"[Python] Same-YAML lamflow Graph verified ({len(py_rows)} frames, max_err={py_err:.2e}, exact match with CLI)")
     return 0
 
 

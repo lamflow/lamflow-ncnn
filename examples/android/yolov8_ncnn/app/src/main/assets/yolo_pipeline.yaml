@@ -1,8 +1,8 @@
-# LMFlow v0.7.0 + lmflow-ncnn Real-Time YOLOv8n Object Detection Pipeline
+# LamFlow v0.7.0 + lamflow-ncnn Real-Time YOLOv8n Object Detection Pipeline
 #
 # DAG topology:
 #   camera_rgba -> preprocess (zero-copy RGBA -> upright rotated letterbox F32 [3, H, W])
-#                   |---> input_tensor -> infer (lmflow-ncnn NcnnInfer: CPU 4T or Vulkan FP16) -> raw_output --#                   ---> frame_meta (exact upright dimensions & letterbox transform) -------------------------> postprocess (DFL + NMS) -> detections_json
+#                   |---> input_tensor -> infer (lamflow-ncnn NcnnInfer: CPU 4T or Vulkan FP16) -> raw_output --#                   ---> frame_meta (exact upright dimensions & letterbox transform) -------------------------> postprocess (DFL + NMS) -> detections_json
 
 executors:
   - name: vision_pool

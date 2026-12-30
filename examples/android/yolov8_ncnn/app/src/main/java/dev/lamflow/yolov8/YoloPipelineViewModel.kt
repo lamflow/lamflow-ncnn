@@ -1,4 +1,4 @@
-package dev.lmflow.yolov8
+package dev.lamflow.yolov8
 
 import android.app.Application
 import android.util.Log
@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class YoloPipelineViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val engineRef = AtomicReference<LmFlowYoloEngine?>(null)
+    private val engineRef = AtomicReference<LamFlowYoloEngine?>(null)
     private val lifecycleExecutor = Executors.newSingleThreadExecutor()
     private val switching = AtomicBoolean(false)
 
@@ -115,7 +115,7 @@ class YoloPipelineViewModel(application: Application) : AndroidViewModel(applica
                 paramFile = extractAssetIfNeeded(app, "yolov8n.ncnn.param")
                 binFile = extractAssetIfNeeded(app, "yolov8n.ncnn.bin")
                 yamlTemplate = app.assets.open("yolo_pipeline.yaml").bufferedReader().use { it.readText() }
-                gpuName = LmFlowYoloEngine.gpuName()
+                gpuName = LamFlowYoloEngine.gpuName()
             }
 
             val old = engineRef.getAndSet(null)
@@ -127,11 +127,11 @@ class YoloPipelineViewModel(application: Application) : AndroidViewModel(applica
                 .replace("__USE_VULKAN__", if (vulkan) "true" else "false")
                 .replace("__TARGET_SIZE__", size.toString())
 
-            val fresh = LmFlowYoloEngine.create(yaml)
+            val fresh = LamFlowYoloEngine.create(yaml)
             engineRef.set(fresh)
             lastError = null
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to initialize LMFlow YOLOv8n engine", t)
+            Log.e(TAG, "Failed to initialize LamFlow YOLOv8n engine", t)
             lastError = t.message ?: t.javaClass.simpleName
         }
     }
@@ -162,6 +162,6 @@ class YoloPipelineViewModel(application: Application) : AndroidViewModel(applica
     }
 
     companion object {
-        private const val TAG = "LMFlowYoloV8"
+        private const val TAG = "LamFlowYoloV8"
     }
 }

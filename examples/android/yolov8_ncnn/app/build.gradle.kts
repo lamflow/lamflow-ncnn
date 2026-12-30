@@ -40,12 +40,12 @@ fun downloadIfNeeded(url: String, dst: File, expectedSha256: String) {
     }
 }
 
-val lmflowSdkVersion: String = providers.gradleProperty("lmflowSdkVersion").orElse("0.7.0").get()
-val lmflowSdkSha256: String = providers.gradleProperty("lmflowSdkSha256")
-    .orElse("d8d4e40a19abb11af9d64b738d66a5a220568aeee0256a4fd43558e326bab340").get()
-val externalLmflowSdkDir: String? =
-    providers.gradleProperty("lmflowSdkDir").orNull
-        ?: System.getenv("LMFLOW_SDK_DIR")?.takeIf { it.isNotBlank() }
+val lamflowSdkVersion: String = providers.gradleProperty("lamflowSdkVersion").orElse("0.12.0").get()
+val lamflowSdkSha256: String = providers.gradleProperty("lamflowSdkSha256")
+    .orElse("").get()
+val externalLamflowSdkDir: String? =
+    providers.gradleProperty("lamflowSdkDir").orNull
+        ?: System.getenv("LAMFLOW_SDK_DIR")?.takeIf { it.isNotBlank() }
 
 val ncnnVersion: String = providers.gradleProperty("ncnnVersion").orElse("20261020").get()
 val ncnnSha256: String = providers.gradleProperty("ncnnSha256")
@@ -64,51 +64,51 @@ val externalYoloModelDir: String? =
     providers.gradleProperty("yolov8ModelDir").orNull
         ?: System.getenv("YOLOV8_MODEL_DIR")?.takeIf { it.isNotBlank() }
 
-val lmflowNcnnSrcDir: File = file(
-    providers.gradleProperty("lmflowNcnnSrcDir").orNull ?: "../../../../src",
+val lamflowNcnnSrcDir: File = file(
+    providers.gradleProperty("lamflowNcnnSrcDir").orNull ?: "../../../../src",
 ).canonicalFile
-val lmflowNdkVersion: String? = providers.gradleProperty("lmflowNdkVersion").orNull
+val lamflowNdkVersion: String? = providers.gradleProperty("lamflowNdkVersion").orNull
 
 val managedDepsDir = layout.projectDirectory.dir(".deps").asFile
-val managedLmflowSdkDir = managedDepsDir.resolve("lmflow-v${lmflowSdkVersion}-android-arm64")
+val managedLamflowSdkDir = managedDepsDir.resolve("lamflow-v${lamflowSdkVersion}-android-arm64")
 val managedNcnnSdkDir = managedDepsDir.resolve("ncnn-${ncnnVersion}-android-vulkan/arm64-v8a")
 val managedModelDir = managedDepsDir.resolve("yolov8-assets")
 
-val resolvedLmflowSdkDir = externalLmflowSdkDir?.let { file(it) } ?: managedLmflowSdkDir
+val resolvedLamflowSdkDir = externalLamflowSdkDir?.let { file(it) } ?: managedLamflowSdkDir
 val resolvedNcnnSdkDir = externalNcnnSdkDir?.let { file(it) } ?: managedNcnnSdkDir
 val resolvedModelDir = externalYoloModelDir?.let { file(it) } ?: managedModelDir
 
-val downloadLmflowSdk by tasks.registering {
-    group = "lmflow"
-    description = "Downloads and unpacks the prebuilt LMFlow android-arm64 native SDK."
-    outputs.dir(resolvedLmflowSdkDir)
+val downloadLamflowSdk by tasks.registering {
+    group = "lamflow"
+    description = "Downloads and unpacks the prebuilt LamFlow android-arm64 native SDK."
+    outputs.dir(resolvedLamflowSdkDir)
     onlyIf {
-        if (externalLmflowSdkDir != null) {
-            check(resolvedLmflowSdkDir.resolve("lib/cmake/lmflow/lmflowConfig.cmake").exists()) {
-                "Configured lmflowSdkDir '$resolvedLmflowSdkDir' is missing lib/cmake/lmflow/lmflowConfig.cmake"
+        if (externalLamflowSdkDir != null) {
+            check(resolvedLamflowSdkDir.resolve("lib/cmake/lamflow/lamflowConfig.cmake").exists()) {
+                "Configured lamflowSdkDir '$resolvedLamflowSdkDir' is missing lib/cmake/lamflow/lamflowConfig.cmake"
             }
             false
         } else {
-            !managedLmflowSdkDir.resolve("lib/cmake/lmflow/lmflowConfig.cmake").exists()
+            !managedLamflowSdkDir.resolve("lib/cmake/lamflow/lamflowConfig.cmake").exists()
         }
     }
     doLast {
-        val archiveName = "lmflow-v${lmflowSdkVersion}-android-arm64.tar.gz"
+        val archiveName = "lamflow-v${lamflowSdkVersion}-android-arm64.tar.gz"
         val archiveFile = managedDepsDir.resolve(archiveName)
-        val url = "https://github.com/lmflow-ai/lmflow/releases/download/v${lmflowSdkVersion}/${archiveName}"
-        downloadIfNeeded(url, archiveFile, lmflowSdkSha256)
+        val url = "https://github.com/lamflow/lamflow/releases/download/v${lamflowSdkVersion}/${archiveName}"
+        downloadIfNeeded(url, archiveFile, lamflowSdkSha256)
         copy {
             from(tarTree(resources.gzip(archiveFile)))
             into(managedDepsDir)
         }
-        check(managedLmflowSdkDir.resolve("lib/cmake/lmflow/lmflowConfig.cmake").exists()) {
-            "Extracted LMFlow SDK at $managedLmflowSdkDir is missing lib/cmake/lmflow/lmflowConfig.cmake"
+        check(managedLamflowSdkDir.resolve("lib/cmake/lamflow/lamflowConfig.cmake").exists()) {
+            "Extracted LamFlow SDK at $managedLamflowSdkDir is missing lib/cmake/lamflow/lamflowConfig.cmake"
         }
     }
 }
 
 val downloadNcnnSdk by tasks.registering {
-    group = "lmflow"
+    group = "lamflow"
     description = "Downloads and unpacks the prebuilt Tencent NCNN android-vulkan SDK."
     outputs.dir(resolvedNcnnSdkDir)
     onlyIf {
@@ -137,7 +137,7 @@ val downloadNcnnSdk by tasks.registering {
 }
 
 val downloadYoloV8Model by tasks.registering {
-    group = "lmflow"
+    group = "lamflow"
     description = "Downloads pinned YOLOv8n NCNN model assets (.param and .bin) with SHA-256 verification."
     outputs.dir(resolvedModelDir)
     onlyIf {
@@ -160,14 +160,14 @@ val downloadYoloV8Model by tasks.registering {
 }
 
 android {
-    namespace = "dev.lmflow.yolov8"
+    namespace = "dev.lamflow.yolov8"
     compileSdk = 35
-    if (!lmflowNdkVersion.isNullOrBlank()) {
-        ndkVersion = lmflowNdkVersion
+    if (!lamflowNdkVersion.isNullOrBlank()) {
+        ndkVersion = lamflowNdkVersion
     }
 
     defaultConfig {
-        applicationId = "dev.lmflow.yolov8"
+        applicationId = "dev.lamflow.yolov8"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -181,9 +181,9 @@ android {
             cmake {
                 arguments += listOf(
                     "-DANDROID_STL=c++_shared",
-                    "-DLMFLOW_ANDROID_SDK_DIR=${resolvedLmflowSdkDir.absolutePath}",
+                    "-DLAMFLOW_ANDROID_SDK_DIR=${resolvedLamflowSdkDir.absolutePath}",
                     "-DNCNN_ANDROID_DIR=${resolvedNcnnSdkDir.absolutePath}",
-                    "-DLMFLOW_NCNN_SRC_DIR=${lmflowNcnnSrcDir.absolutePath}",
+                    "-DLAMFLOW_NCNN_SRC_DIR=${lamflowNcnnSrcDir.absolutePath}",
                 )
             }
         }
@@ -229,7 +229,7 @@ android {
 tasks.matching {
     it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake")
 }.configureEach {
-    dependsOn(downloadLmflowSdk, downloadNcnnSdk)
+    dependsOn(downloadLamflowSdk, downloadNcnnSdk)
 }
 
 tasks.matching {

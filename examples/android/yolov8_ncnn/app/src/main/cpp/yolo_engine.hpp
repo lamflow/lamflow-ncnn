@@ -6,9 +6,9 @@
 #include <shared_mutex>
 #include <string>
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 
-namespace lmflow_yolov8 {
+namespace lamflow_yolov8 {
 
 enum class SubmitStatus : int32_t {
   kAccepted = 0,
@@ -47,11 +47,11 @@ class YoloEngine {
   std::shared_ptr<std::atomic<int64_t>> active_leases() const { return active_leases_; }
 
   SubmitStatus SubmitZeroCopyFrame(
-      const LMFlowBuffer& buffer,
+      const LamFlowBuffer& buffer,
       int64_t timestamp_us,
       int32_t rotation_deg,
       bool mirror_h,
-      LMFlowBufferReleaseFn release_fn,
+      LamFlowBufferReleaseFn release_fn,
       void* user_data);
 
   bool Pause(int64_t timeout_ms = 2000);
@@ -73,9 +73,9 @@ class YoloEngine {
   State state_ = State::kPaused;
   std::atomic<bool> accepting_{false};
 
-  LMFlowGraph* graph_ = nullptr;
-  LMFlowInput* input_ = nullptr;
-  LMFlowPoller* det_poller_ = nullptr;
+  LamFlowGraph* graph_ = nullptr;
+  LamFlowInput* input_ = nullptr;
+  LamFlowPoller* det_poller_ = nullptr;
 
   std::shared_ptr<std::atomic<int64_t>> active_leases_ =
       std::make_shared<std::atomic<int64_t>>(0);
@@ -86,4 +86,4 @@ class YoloEngine {
   std::atomic<uint64_t> ingress_drops_{0};
 };
 
-}  // namespace lmflow_yolov8
+}  // namespace lamflow_yolov8

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reproducible latency, throughput, and per-process peak RSS benchmark for lmflow-ncnn
-using lmflow run --json --trace --diag-dot on synthetic edge_convnet."""
+"""Reproducible latency, throughput, and per-process peak RSS benchmark for lamflow-ncnn
+using lamflow run --json --trace --diag-dot on synthetic edge_convnet."""
 
 import argparse
 import json
@@ -47,7 +47,7 @@ def run_config(args, label, param_path, bin_path, exec_threads, max_in_flight, n
     out_jsonl = os.path.join(cfg_dir, "results.jsonl")
     trace_json = os.path.join(cfg_dir, "trace.json")
     dot_path = os.path.join(cfg_dir, "graph.dot")
-    env = dict(os.environ, LMFLOW_KERNEL_PATH=args.plugin_dir)
+    env = dict(os.environ, LAMFLOW_KERNEL_PATH=args.plugin_dir)
     cmd = [
         args.cli, "run", args.yaml,
         "--json",
@@ -101,7 +101,7 @@ def run_config(args, label, param_path, bin_path, exec_threads, max_in_flight, n
 
 
 def main():
-    p = argparse.ArgumentParser(description="Benchmark lmflow-ncnn via lmflow run --json --trace")
+    p = argparse.ArgumentParser(description="Benchmark lamflow-ncnn via lamflow run --json --trace")
     p.add_argument("--cli", required=True)
     p.add_argument("--plugin-dir", required=True)
     p.add_argument("--yaml", default=os.path.join(REPO_ROOT, "pipelines", "edge_classify.yaml"))

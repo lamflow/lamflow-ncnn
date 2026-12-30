@@ -4,19 +4,19 @@
 #include <cstdint>
 #include <vector>
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 
-namespace lmflow_ncnn {
+namespace lamflow_ncnn {
 
 // Deterministic float32 CHW tensor generator matching python/run_prototype.py
 // bit-for-bit so the exact same YAML pipeline can be verified across Python and CLI.
-class SyntheticTensorSourceKernel : public lmflow::Kernel {
+class SyntheticTensorSourceKernel : public lamflow::Kernel {
  public:
-  static void GetContract(lmflow::Contract& c) {
-    c.OutputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
+  static void GetContract(lamflow::Contract& c) {
+    c.OutputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
   }
 
-  lmflow::Status Initialize(lmflow::Context& cc) override {
+  lamflow::Status Initialize(lamflow::Context& cc) override {
     num_frames_ = cc.OptionI64("num_frames", 8);
     channels_ = cc.OptionI64("channels", 3);
     height_ = cc.OptionI64("height", 16);
@@ -31,18 +31,18 @@ class SyntheticTensorSourceKernel : public lmflow::Kernel {
           "be valid");
     }
     emitted_ = 0;
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status BeginRun(lmflow::Context& /*cc*/) override {
+  lamflow::Status BeginRun(lamflow::Context& /*cc*/) override {
     emitted_ = 0;
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Process(lmflow::Context& cc) override {
+  lamflow::Status Process(lamflow::Context& cc) override {
     if (emitted_ >= num_frames_) {
       cc.SourceDone();
-      return lmflow::Status::Ok();
+      return lamflow::Status::Ok();
     }
 
     const int64_t f = emitted_;
@@ -53,9 +53,9 @@ class SyntheticTensorSourceKernel : public lmflow::Kernel {
       shape = {channels_, height_, width_};
     }
 
-    LMFlowBuffer buf{};
-    lmflow::Packet pkt = lmflow::Packet::NewBuffer(
-        static_cast<uint32_t>(shape.size()), shape.data(), LMFLOW_DTYPE_F32,
+    LamFlowBuffer buf{};
+    lamflow::Packet pkt = lamflow::Packet::NewBuffer(
+        static_cast<uint32_t>(shape.size()), shape.data(), LAMFLOW_DTYPE_F32,
         &buf);
     if (pkt.IsEmpty() || !buf.data) {
       return cc.Fail("SyntheticTensorSource: failed to allocate output Buffer");
@@ -87,7 +87,7 @@ class SyntheticTensorSourceKernel : public lmflow::Kernel {
     emitted_ += 1;
     cc.CounterAdd("ncnn.source_frames", 1);
     cc.Emit(0, std::move(pkt));
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
  private:
@@ -100,4 +100,4 @@ class SyntheticTensorSourceKernel : public lmflow::Kernel {
   int64_t emitted_ = 0;
 };
 
-}  // namespace lmflow_ncnn
+}  // namespace lamflow_ncnn

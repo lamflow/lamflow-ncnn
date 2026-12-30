@@ -8,23 +8,23 @@
 #include <mutex>
 #include <string>
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 
-namespace lmflow_ncnn {
+namespace lamflow_ncnn {
 
-class TopKClassifyKernel : public lmflow::Kernel {
+class TopKClassifyKernel : public lamflow::Kernel {
  public:
-  static void GetContract(lmflow::Contract& c) {
-    c.InputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
-    c.OutputSetBuiltin(0, LMFLOW_TYPE_STR);
+  static void GetContract(lamflow::Contract& c) {
+    c.InputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
+    c.OutputSetBuiltin(0, LAMFLOW_TYPE_STR);
   }
 
-  lmflow::Status Initialize(lmflow::Context& cc) override {
+  lamflow::Status Initialize(lamflow::Context& cc) override {
     output_path_ = cc.OptionStr("output_path", "");
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status BeginRun(lmflow::Context& cc) override {
+  lamflow::Status BeginRun(lamflow::Context& cc) override {
     std::lock_guard<std::mutex> lk(mu_);
     if (file_.is_open()) file_.close();
     if (!output_path_.empty()) {
@@ -34,20 +34,20 @@ class TopKClassifyKernel : public lmflow::Kernel {
             ("TopKClassify: cannot open output_path: " + output_path_).c_str());
       }
     }
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Process(lmflow::Context& cc) override {
-    lmflow::Packet pkt = cc.Input(0);
+  lamflow::Status Process(lamflow::Context& cc) override {
+    lamflow::Packet pkt = cc.Input(0);
     if (pkt.IsEmpty()) {
       return cc.Fail("TopKClassify: input 0 is empty");
     }
 
-    LMFlowBuffer buf{};
+    LamFlowBuffer buf{};
     if (!pkt.AsBuffer(&buf)) {
       return cc.Fail("TopKClassify: input 0 must be a Buffer");
     }
-    if (buf.device != LMFLOW_DEVICE_CPU || buf.dtype != LMFLOW_DTYPE_F32 ||
+    if (buf.device != LAMFLOW_DEVICE_CPU || buf.dtype != LAMFLOW_DTYPE_F32 ||
         !buf.data || buf.ndim == 0) {
       return cc.Fail(
           "TopKClassify: input 0 must be a non-empty CPU F32 buffer");
@@ -109,23 +109,23 @@ class TopKClassifyKernel : public lmflow::Kernel {
       }
     }
 
-    lmflow::Packet out = lmflow::Packet::FromStr(line.c_str());
+    lamflow::Packet out = lamflow::Packet::FromStr(line.c_str());
     out.At(pkt.Timestamp());
     out.SetMetadata("top_class", best_idx);
     out.SetMetadata("top_score", static_cast<double>(best_val));
     out.SetMetadata("frame_index", frame_index);
     cc.CounterAdd("ncnn.classified", 1);
     cc.Emit(0, std::move(out));
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status EndRun(lmflow::Context& /*cc*/) override {
+  lamflow::Status EndRun(lamflow::Context& /*cc*/) override {
     std::lock_guard<std::mutex> lk(mu_);
     if (file_.is_open()) {
       file_.flush();
       file_.close();
     }
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
  private:
@@ -134,4 +134,4 @@ class TopKClassifyKernel : public lmflow::Kernel {
   std::ofstream file_;
 };
 
-}  // namespace lmflow_ncnn
+}  // namespace lamflow_ncnn

@@ -9,17 +9,17 @@
 #include <string>
 #include <vector>
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 
 #include "ncnn_infer.hpp"
 #include "synthetic_tensor_source.hpp"
 #include "topk_classify.hpp"
 
-namespace lmflow_ncnn {
-LMFLOW_REGISTER_KERNEL_AS(NcnnInferKernel, "NcnnInfer");
-LMFLOW_REGISTER_KERNEL_AS(SyntheticTensorSourceKernel, "SyntheticTensorSource");
-LMFLOW_REGISTER_KERNEL_AS(TopKClassifyKernel, "TopKClassify");
-}  // namespace lmflow_ncnn
+namespace lamflow_ncnn {
+LAMFLOW_REGISTER_KERNEL_AS(NcnnInferKernel, "NcnnInfer");
+LAMFLOW_REGISTER_KERNEL_AS(SyntheticTensorSourceKernel, "SyntheticTensorSource");
+LAMFLOW_REGISTER_KERNEL_AS(TopKClassifyKernel, "TopKClassify");
+}  // namespace lamflow_ncnn
 
 namespace {
 
@@ -124,12 +124,12 @@ std::vector<float> TinyReferenceForward(const std::vector<float>& input, int h,
   return logits;
 }
 
-lmflow::Packet MakeFloatBufferPacket(const std::vector<float>& data,
+lamflow::Packet MakeFloatBufferPacket(const std::vector<float>& data,
                                      const std::vector<int64_t>& shape,
                                      int64_t ts_us, int64_t frame_idx) {
-  LMFlowBuffer buf{};
-  lmflow::Packet pkt = lmflow::Packet::NewBuffer(
-      static_cast<uint32_t>(shape.size()), shape.data(), LMFLOW_DTYPE_F32, &buf);
+  LamFlowBuffer buf{};
+  lamflow::Packet pkt = lamflow::Packet::NewBuffer(
+      static_cast<uint32_t>(shape.size()), shape.data(), LAMFLOW_DTYPE_F32, &buf);
   if (!pkt.IsEmpty() && buf.data && !data.empty()) {
     std::memcpy(buf.data, data.data(), data.size() * sizeof(float));
   }
@@ -140,7 +140,7 @@ lmflow::Packet MakeFloatBufferPacket(const std::vector<float>& data,
 
 void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
                                         const std::string& bin_path) {
-  lmflow::KernelRunner runner("NcnnInfer", 1, 1);
+  lamflow::KernelRunner runner("NcnnInfer", 1, 1);
   const std::string opts = "{\"param_path\":\"" + param_path +
                            "\",\"bin_path\":\"" + bin_path +
                            "\",\"input_name\":\"in0\",\"output_name\":\"out0\","
@@ -164,9 +164,9 @@ void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
     CHECK(out.has_value());
     if (out) {
       CHECK(out->Timestamp() == ts);
-      LMFlowBuffer obuf{};
+      LamFlowBuffer obuf{};
       CHECK(out->AsBuffer(&obuf));
-      CHECK(obuf.dtype == LMFLOW_DTYPE_F32);
+      CHECK(obuf.dtype == LAMFLOW_DTYPE_F32);
       CHECK(obuf.ndim == 1);
       CHECK(obuf.shape[0] == 4);
       const auto* got = static_cast<const float*>(obuf.data);
@@ -192,9 +192,9 @@ void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
   // Reject wrong dtype (U8) cleanly.
   {
     const int64_t shape[3] = {3, 16, 16};
-    LMFlowBuffer u8buf{};
-    lmflow::Packet bad_pkt =
-        lmflow::Packet::NewBuffer(3, shape, LMFLOW_DTYPE_U8, &u8buf);
+    LamFlowBuffer u8buf{};
+    lamflow::Packet bad_pkt =
+        lamflow::Packet::NewBuffer(3, shape, LAMFLOW_DTYPE_U8, &u8buf);
     bad_pkt.At(999999);
     CHECK(runner.add_input(0, std::move(bad_pkt)).ok());
     CHECK(!runner.process(999999).ok());
@@ -215,7 +215,7 @@ void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
 
   // Reject nonexistent model paths cleanly.
   {
-    lmflow::KernelRunner bad("NcnnInfer", 1, 1);
+    lamflow::KernelRunner bad("NcnnInfer", 1, 1);
     CHECK(bad.set_options_json("{\"param_path\":\"/nonexistent/a.param\","
                                "\"bin_path\":\"/nonexistent/a.bin\"}")
               .ok());
@@ -224,7 +224,7 @@ void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
 
   // Vulkan fallback option succeeds cleanly whether or not GPU is present.
   {
-    lmflow::KernelRunner vk("NcnnInfer", 1, 1);
+    lamflow::KernelRunner vk("NcnnInfer", 1, 1);
     const std::string vk_opts =
         "{\"param_path\":\"" + param_path + "\",\"bin_path\":\"" + bin_path +
         "\",\"use_vulkan\":true,\"vulkan_fallback_cpu\":true}";
@@ -238,7 +238,7 @@ void TestKernelRunnerParityAndEdgeCases(const std::string& param_path,
 void TestGraphResetReusesModelWeights(const std::string& param_path,
                                       const std::string& bin_path) {
   const std::filesystem::path out_file =
-      std::filesystem::temp_directory_path() / "lmflow_ncnn_graph_reset.jsonl";
+      std::filesystem::temp_directory_path() / "lamflow_ncnn_graph_reset.jsonl";
   std::error_code ec;
   std::filesystem::remove(out_file, ec);
 
@@ -278,10 +278,10 @@ void TestGraphResetReusesModelWeights(const std::string& param_path,
       "    kernel: SinkKernel\n"
       "    input_ports: [results]\n";
 
-  std::unique_ptr<LMFlowGraph, decltype(&lmflow_graph_free)> g(
-      lmflow_graph_new(), &lmflow_graph_free);
+  std::unique_ptr<LamFlowGraph, decltype(&lamflow_graph_free)> g(
+      lamflow_graph_new(), &lamflow_graph_free);
   CHECK(g != nullptr);
-  CHECK(lmflow_graph_init_from_yaml(g.get(), yaml.c_str()) == LMFLOW_OK);
+  CHECK(lamflow_graph_init_from_yaml(g.get(), yaml.c_str()) == LAMFLOW_OK);
 
   auto read_lines = [&]() {
     std::vector<std::string> res;
@@ -294,24 +294,24 @@ void TestGraphResetReusesModelWeights(const std::string& param_path,
   };
 
   // Run 1: weights loaded once during Initialize.
-  CHECK(lmflow_graph_start(g.get()) == LMFLOW_OK);
-  CHECK(lmflow_graph_wait_done(g.get()) == LMFLOW_OK);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.model_loads") == 1);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.inferences") == 6);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.classified") == 6);
+  CHECK(lamflow_graph_start(g.get()) == LAMFLOW_OK);
+  CHECK(lamflow_graph_wait_done(g.get()) == LAMFLOW_OK);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.model_loads") == 1);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.inferences") == 6);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.classified") == 6);
   const std::vector<std::string> run1_lines = read_lines();
   CHECK(run1_lines.size() == 6);
   for (const auto& s : run1_lines) {
     CHECK(s.find("\"model_loads\":1") != std::string::npos);
   }
 
-  // Run 2 after lmflow_graph_reset: ZERO duplicate model load!
-  CHECK(lmflow_graph_reset(g.get()) == LMFLOW_OK);
-  CHECK(lmflow_graph_start(g.get()) == LMFLOW_OK);
-  CHECK(lmflow_graph_wait_done(g.get()) == LMFLOW_OK);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.model_loads") == 0);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.inferences") == 6);
-  CHECK(lmflow_graph_counter_value(g.get(), "ncnn.classified") == 6);
+  // Run 2 after lamflow_graph_reset: ZERO duplicate model load!
+  CHECK(lamflow_graph_reset(g.get()) == LAMFLOW_OK);
+  CHECK(lamflow_graph_start(g.get()) == LAMFLOW_OK);
+  CHECK(lamflow_graph_wait_done(g.get()) == LAMFLOW_OK);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.model_loads") == 0);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.inferences") == 6);
+  CHECK(lamflow_graph_counter_value(g.get(), "ncnn.classified") == 6);
   const std::vector<std::string> run2_lines = read_lines();
   CHECK(run2_lines.size() == 6);
   for (const auto& s : run2_lines) {
@@ -334,11 +334,11 @@ void TestGraphResetReusesModelWeights(const std::string& param_path,
             << std::endl;
 }
 
-#if LMFLOW_NCNN_HAS_GPU_BUFFER
+#if LAMFLOW_NCNN_HAS_GPU_BUFFER
 void TestGpuBufferZeroCopyInputParity(const std::string& param_path,
                                       const std::string& bin_path) {
-  lmflow::gpu::RegisterType();
-  lmflow::KernelRunner runner("NcnnInfer", 1, 1);
+  lamflow::gpu::RegisterType();
+  lamflow::KernelRunner runner("NcnnInfer", 1, 1);
   const std::string opts = std::string(R"({"param_path":")") + param_path +
                            R"(","bin_path":")" + bin_path +
                            R"(","num_threads":2,"keep_batch_dim":true})";
@@ -358,38 +358,38 @@ void TestGpuBufferZeroCopyInputParity(const std::string& param_path,
   auto owner = std::make_shared<MockGpuOwner>();
   owner->data = MakeSyntheticFrame(2, kC, kH, kW);
 
-  LMFlowGpuBuffer desc = lmflow::gpu::MakeDescriptor();
-  desc.handle_kind = LMFLOW_GPU_HANDLE_HOST_BUFFER;
-  desc.memory_space = LMFLOW_GPU_MEMORY_UNIFIED;
-  desc.format = LMFLOW_GPU_FORMAT_TENSOR;
+  LamFlowGpuBuffer desc = lamflow::gpu::MakeDescriptor();
+  desc.handle_kind = LAMFLOW_GPU_HANDLE_HOST_BUFFER;
+  desc.memory_space = LAMFLOW_GPU_MEMORY_UNIFIED;
+  desc.format = LAMFLOW_GPU_FORMAT_TENSOR;
   desc.width = kW;
   desc.height = kH;
   desc.channels = kC;
   const int64_t shape[4] = {1, kC, kH, kW};
-  lmflow::gpu::SetTensorShape(desc, 4, shape, LMFLOW_DTYPE_F32,
-                              LMFLOW_GPU_LAYOUT_NCHW);
+  lamflow::gpu::SetTensorShape(desc, 4, shape, LAMFLOW_DTYPE_F32,
+                              LAMFLOW_GPU_LAYOUT_NCHW);
   desc.handle.host_buffer.ptr = owner->data.data();
   desc.handle.host_buffer.size = desc.byte_size;
   desc.owner_ctx = owner.get();
-  desc.sync.kind = LMFLOW_GPU_SYNC_CALLBACK;
+  desc.sync.kind = LAMFLOW_GPU_SYNC_CALLBACK;
   desc.sync.sync_ctx = owner.get();
   desc.sync.wait_fn = [](void* ctx, uint64_t) -> int {
     static_cast<MockGpuOwner*>(ctx)->sync_waits.fetch_add(1);
-    return LMFLOW_OK;
+    return LAMFLOW_OK;
   };
   desc.host_map = [](void* ctx, void** out_ptr, size_t* out_bytes) -> int {
     auto* o = static_cast<MockGpuOwner*>(ctx);
     o->map_calls.fetch_add(1);
     *out_ptr = o->data.data();
     *out_bytes = o->data.size() * sizeof(float);
-    return LMFLOW_OK;
+    return LAMFLOW_OK;
   };
   desc.host_unmap = [](void* ctx, void*) {
     auto* o = static_cast<MockGpuOwner*>(ctx);
     o->unmap_calls.fetch_add(1);
   };
 
-  auto pkt = lmflow::gpu::MakePacket(desc, owner);
+  auto pkt = lamflow::gpu::MakePacket(desc, owner);
   CHECK(!pkt.IsEmpty());
   pkt.SetMetadata("frame_index", int64_t{2});
   CHECK(runner.add_input(0, std::move(pkt)).ok());
@@ -405,7 +405,7 @@ void TestGpuBufferZeroCopyInputParity(const std::string& param_path,
   CHECK(out->Metadata("ncnn.input_source", &src) && src != nullptr);
   CHECK(std::string(src) == "gpu_host_map");
 
-  LMFlowBuffer out_buf{};
+  LamFlowBuffer out_buf{};
   CHECK(out->AsBuffer(&out_buf));
   CHECK(out_buf.ndim == 2 && out_buf.shape[0] == 1 && out_buf.shape[1] == 4);
   const auto ref = TinyReferenceForward(owner->data, kH, kW);
@@ -419,11 +419,11 @@ void TestGpuBufferZeroCopyInputParity(const std::string& param_path,
   // Reject wrong dtype GpuBuffer (U8).
   auto dummy = std::make_shared<std::vector<uint8_t>>(
       static_cast<size_t>(kC * kH * kW), 1);
-  LMFlowGpuBuffer bad = lmflow::gpu::MakeDescriptor();
-  bad.handle_kind = LMFLOW_GPU_HANDLE_HOST_BUFFER;
-  bad.memory_space = LMFLOW_GPU_MEMORY_HOST_PINNED;
-  bad.format = LMFLOW_GPU_FORMAT_RGB8;
-  bad.dtype = LMFLOW_DTYPE_U8;
+  LamFlowGpuBuffer bad = lamflow::gpu::MakeDescriptor();
+  bad.handle_kind = LAMFLOW_GPU_HANDLE_HOST_BUFFER;
+  bad.memory_space = LAMFLOW_GPU_MEMORY_HOST_PINNED;
+  bad.format = LAMFLOW_GPU_FORMAT_RGB8;
+  bad.dtype = LAMFLOW_DTYPE_U8;
   bad.width = kW;
   bad.height = kH;
   bad.channels = kC;
@@ -431,12 +431,12 @@ void TestGpuBufferZeroCopyInputParity(const std::string& param_path,
   bad.host_ptr = dummy->data();
   bad.handle.host_buffer.ptr = dummy->data();
   bad.handle.host_buffer.size = dummy->size();
-  CHECK(runner.add_input(0, lmflow::gpu::MakePacket(bad, dummy)).ok());
+  CHECK(runner.add_input(0, lamflow::gpu::MakePacket(bad, dummy)).ok());
   CHECK(!runner.process(201).ok());
 
   CHECK(runner.end_run().ok());
   CHECK(runner.shutdown().ok());
-  std::cout << "[PASS] LMFlowGpuBuffer zero-copy NcnnInfer input parity "
+  std::cout << "[PASS] LamFlowGpuBuffer zero-copy NcnnInfer input parity "
                "(sync_waits=1, max_err="
             << max_err << ", source=" << src << ")" << std::endl;
 }
@@ -454,7 +454,7 @@ int main(int argc, char** argv) {
 
   TestKernelRunnerParityAndEdgeCases(param_path, bin_path);
   TestGraphResetReusesModelWeights(param_path, bin_path);
-#if LMFLOW_NCNN_HAS_GPU_BUFFER
+#if LAMFLOW_NCNN_HAS_GPU_BUFFER
   TestGpuBufferZeroCopyInputParity(param_path, bin_path);
 #endif
 

@@ -1,4 +1,4 @@
-package dev.lmflow.yolov8
+package dev.lamflow.yolov8
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -104,7 +104,7 @@ class YoloCameraActivity : AppCompatActivity() {
         }
 
         sizeButton.setOnClickListener {
-            hudText.text = "Rebuilding LMFlow graph for new input size..."
+            hudText.text = "Rebuilding LamFlow graph for new input size..."
             detectionOverlay.clear()
             latestResult = null
             resetFpsWindow()
@@ -223,7 +223,7 @@ class YoloCameraActivity : AppCompatActivity() {
     private fun pollAndRender() {
         val err = viewModel.lastError
         if (err != null) {
-            hudText.text = "LMFlow YOLOv8n error:\n$err"
+            hudText.text = "LamFlow YOLOv8n error:\n$err"
             return
         }
         if (viewModel.isSwitching()) {
@@ -275,7 +275,7 @@ class YoloCameraActivity : AppCompatActivity() {
 
         val hudLine = String.format(
             Locale.US,
-            "LMFlow v0.7.0 + NCNN YOLOv8n · Session #%d (loads=%d)\n" +
+            "LamFlow v0.7.0 + NCNN YOLOv8n · Session #%d (loads=%d)\n" +
                 "Backend: %s\n" +
                 "Input: %s  |  FPS: cam=%.1f det=%.1f  |  Objs: %d\n" +
                 "Pre: %.1fms  |  Infer: %.1fms (avg %.1f / max %.1f)\n" +
@@ -306,7 +306,7 @@ class YoloCameraActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAG = "LMFlowYoloV8"
+        private const val TAG = "LamFlowYoloV8"
         private const val POLL_INTERVAL_MS = 16L
     }
 }

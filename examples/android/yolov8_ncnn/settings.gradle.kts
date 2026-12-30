@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LMFlowYoloV8Ncnn"
+rootProject.name = "LamFlowYoloV8Ncnn"
 include(":app")

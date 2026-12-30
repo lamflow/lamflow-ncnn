@@ -1,38 +1,38 @@
 cmake_minimum_required(VERSION 3.18)
-project(lmflow_ncnn LANGUAGES CXX)
+project(lamflow_ncnn LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(LMFLOW_NCNN_BUILD_SHARED_PLUGIN "Build Plugin ABI v3 shared module (liblmflow_ncnn)" ON)
-option(LMFLOW_NCNN_BUILD_STATIC "Build static link library (lmflow_ncnn_static) for mobile/embedded" ON)
-option(LMFLOW_NCNN_BUILD_TESTS "Build KernelRunner C++ and CLI smoke tests" ON)
+option(LAMFLOW_NCNN_BUILD_SHARED_PLUGIN "Build Plugin ABI v3 shared module (liblamflow_ncnn)" ON)
+option(LAMFLOW_NCNN_BUILD_STATIC "Build static link library (lamflow_ncnn_static) for mobile/embedded" ON)
+option(LAMFLOW_NCNN_BUILD_TESTS "Build KernelRunner C++ and CLI smoke tests" ON)
 
 if(CMAKE_CROSSCOMPILING)
-  set(LMFLOW_NCNN_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(LAMFLOW_NCNN_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 endif()
 
-find_package(lmflow CONFIG REQUIRED)
+find_package(lamflow CONFIG REQUIRED)
 
 # Homebrew ncnn on macOS links OpenMP::OpenMP_CXX via keg-only libomp,
 # which AppleClang does not discover automatically without explicit hints.
 if(APPLE AND NOT OpenMP_CXX_FOUND)
-  find_path(_LMFLOW_LIBOMP_INC omp.h
+  find_path(_LAMFLOW_LIBOMP_INC omp.h
     HINTS /opt/homebrew/opt/libomp/include /usr/local/opt/libomp/include)
-  find_library(_LMFLOW_LIBOMP_LIB omp
+  find_library(_LAMFLOW_LIBOMP_LIB omp
     HINTS /opt/homebrew/opt/libomp/lib /usr/local/opt/libomp/lib)
-  if(_LMFLOW_LIBOMP_INC AND _LMFLOW_LIBOMP_LIB)
-    set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp -I${_LMFLOW_LIBOMP_INC}" CACHE STRING "" FORCE)
+  if(_LAMFLOW_LIBOMP_INC AND _LAMFLOW_LIBOMP_LIB)
+    set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp -I${_LAMFLOW_LIBOMP_INC}" CACHE STRING "" FORCE)
     set(OpenMP_CXX_LIB_NAMES "omp" CACHE STRING "" FORCE)
-    set(OpenMP_omp_LIBRARY "${_LMFLOW_LIBOMP_LIB}" CACHE FILEPATH "" FORCE)
+    set(OpenMP_omp_LIBRARY "${_LAMFLOW_LIBOMP_LIB}" CACHE FILEPATH "" FORCE)
   endif()
 endif()
 
 find_package(ncnn CONFIG REQUIRED)
 
 # Prebuilt Android NCNN archives propagate -fno-rtti;-fno-exceptions via
-# INTERFACE_COMPILE_OPTIONS, which conflicts with lmflow/flow.hpp typeid() usage.
+# INTERFACE_COMPILE_OPTIONS, which conflicts with lamflow/flow.hpp typeid() usage.
 # Strip those flags from consumers while linking against the prebuilt archive.
 if(TARGET ncnn)
   get_target_property(_ncnn_iface_opts ncnn INTERFACE_COMPILE_OPTIONS)
@@ -42,7 +42,7 @@ if(TARGET ncnn)
   endif()
 endif()
 
-function(lmflow_ncnn_apply_warnings target_name)
+function(lamflow_ncnn_apply_warnings target_name)
   if(MSVC)
     target_compile_options(${target_name} PRIVATE /W4)
     target_compile_definitions(${target_name} PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
@@ -51,55 +51,55 @@ function(lmflow_ncnn_apply_warnings target_name)
   endif()
 endfunction()
 
-if(LMFLOW_NCNN_BUILD_STATIC)
-  add_library(lmflow_ncnn_static STATIC
+if(LAMFLOW_NCNN_BUILD_STATIC)
+  add_library(lamflow_ncnn_static STATIC
     src/plugin_static.cc
   )
-  target_include_directories(lmflow_ncnn_static
+  target_include_directories(lamflow_ncnn_static
     PUBLIC
       $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     PRIVATE
       ${CMAKE_CURRENT_SOURCE_DIR}/src
   )
-  if(TARGET lmflow::core_static)
-    target_link_libraries(lmflow_ncnn_static PUBLIC lmflow::core_static ncnn)
+  if(TARGET lamflow::core_static)
+    target_link_libraries(lamflow_ncnn_static PUBLIC lamflow::core_static ncnn)
   else()
-    target_link_libraries(lmflow_ncnn_static PUBLIC lmflow::plugin ncnn)
+    target_link_libraries(lamflow_ncnn_static PUBLIC lamflow::plugin ncnn)
   endif()
-  set_target_properties(lmflow_ncnn_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  set_target_properties(lamflow_ncnn_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
   if(ANDROID)
-    # lmflow/flow.hpp uses typeid() for custom packet type registration.
-    target_compile_options(lmflow_ncnn_static PRIVATE -frtti)
+    # lamflow/flow.hpp uses typeid() for custom packet type registration.
+    target_compile_options(lamflow_ncnn_static PRIVATE -frtti)
   endif()
-  lmflow_ncnn_apply_warnings(lmflow_ncnn_static)
+  lamflow_ncnn_apply_warnings(lamflow_ncnn_static)
 endif()
 
-if(LMFLOW_NCNN_BUILD_SHARED_PLUGIN)
-  if(COMMAND lmflow_add_plugin)
-    lmflow_add_plugin(lmflow_ncnn src/plugin.cc)
+if(LAMFLOW_NCNN_BUILD_SHARED_PLUGIN)
+  if(COMMAND lamflow_add_plugin)
+    lamflow_add_plugin(lamflow_ncnn src/plugin.cc)
   else()
-    add_library(lmflow_ncnn MODULE src/plugin.cc)
-    target_link_libraries(lmflow_ncnn PRIVATE lmflow::plugin)
+    add_library(lamflow_ncnn MODULE src/plugin.cc)
+    target_link_libraries(lamflow_ncnn PRIVATE lamflow::plugin)
   endif()
-  target_include_directories(lmflow_ncnn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-  target_link_libraries(lmflow_ncnn PRIVATE ncnn)
-  lmflow_ncnn_apply_warnings(lmflow_ncnn)
+  target_include_directories(lamflow_ncnn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(lamflow_ncnn PRIVATE ncnn)
+  lamflow_ncnn_apply_warnings(lamflow_ncnn)
 endif()
 
-if(LMFLOW_NCNN_BUILD_TESTS)
+if(LAMFLOW_NCNN_BUILD_TESTS)
   enable_testing()
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
   add_executable(ncnn_plugin_test tests/ncnn_plugin_test.cc)
   target_include_directories(ncnn_plugin_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-  if(TARGET lmflow::kernels)
-    target_link_libraries(ncnn_plugin_test PRIVATE lmflow::kernels lmflow::core_static ncnn)
-  elseif(TARGET lmflow::core_static)
-    target_link_libraries(ncnn_plugin_test PRIVATE lmflow::core_static ncnn)
+  if(TARGET lamflow::kernels)
+    target_link_libraries(ncnn_plugin_test PRIVATE lamflow::kernels lamflow::core_static ncnn)
+  elseif(TARGET lamflow::core_static)
+    target_link_libraries(ncnn_plugin_test PRIVATE lamflow::core_static ncnn)
   else()
-    target_link_libraries(ncnn_plugin_test PRIVATE lmflow::lmflow ncnn)
+    target_link_libraries(ncnn_plugin_test PRIVATE lamflow::lamflow ncnn)
   endif()
-  lmflow_ncnn_apply_warnings(ncnn_plugin_test)
+  lamflow_ncnn_apply_warnings(ncnn_plugin_test)
 
   set(TINY_PARAM "${CMAKE_CURRENT_SOURCE_DIR}/models/tiny_conv_classifier.param")
   set(TINY_BIN "${CMAKE_CURRENT_SOURCE_DIR}/models/tiny_conv_classifier.bin")
@@ -109,20 +109,20 @@ if(LMFLOW_NCNN_BUILD_TESTS)
     COMMAND ncnn_plugin_test "${TINY_PARAM}" "${TINY_BIN}"
   )
 
-  if(TARGET lmflow::cli AND TARGET lmflow_ncnn)
+  if(TARGET lamflow::cli AND TARGET lamflow_ncnn)
     add_test(
       NAME cli_ncnn_contracts
       COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.py"
         --mode contracts
-        --cli $<TARGET_FILE:lmflow::cli>
-        --plugin-dir $<TARGET_FILE_DIR:lmflow_ncnn>
+        --cli $<TARGET_FILE:lamflow::cli>
+        --plugin-dir $<TARGET_FILE_DIR:lamflow_ncnn>
     )
     add_test(
       NAME cli_ncnn_pipeline_smoke
       COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.py"
         --mode pipeline
-        --cli $<TARGET_FILE:lmflow::cli>
-        --plugin-dir $<TARGET_FILE_DIR:lmflow_ncnn>
+        --cli $<TARGET_FILE:lamflow::cli>
+        --plugin-dir $<TARGET_FILE_DIR:lamflow_ncnn>
         --yaml "${CMAKE_CURRENT_SOURCE_DIR}/pipelines/edge_classify.yaml"
         --param "${TINY_PARAM}"
         --bin "${TINY_BIN}"
