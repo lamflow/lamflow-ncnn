@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(lamflow_ncnn LANGUAGES CXX)
+project(lamflow_ncnn VERSION 0.12.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
