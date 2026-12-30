@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI contract inspection and end-to-end pipeline smoke test for lmflow-ncnn."""
+"""CLI contract inspection and end-to-end pipeline smoke test for lamflow-ncnn."""
 
 import argparse
 import json
@@ -16,7 +16,7 @@ import generate_test_model as gtm  # noqa: E402
 
 
 def run_contracts(cli: str, plugin_dir: str):
-    env = dict(os.environ, LMFLOW_KERNEL_PATH=plugin_dir)
+    env = dict(os.environ, LAMFLOW_KERNEL_PATH=plugin_dir)
     cmd = [cli, "kernels", "--json", "--contracts"]
     res = subprocess.run(cmd, check=True, capture_output=True, text=True, env=env)
     data = json.loads(res.stdout)
@@ -42,7 +42,7 @@ def run_pipeline(args):
     out_jsonl = os.path.join(args.out_dir, "results.jsonl")
     trace_json = os.path.join(args.out_dir, "trace.json")
     dot_path = os.path.join(args.out_dir, "graph.dot")
-    env = dict(os.environ, LMFLOW_KERNEL_PATH=args.plugin_dir)
+    env = dict(os.environ, LAMFLOW_KERNEL_PATH=args.plugin_dir)
     cmd = [
         args.cli, "run", args.yaml,
         "--json",

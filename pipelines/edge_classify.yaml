@@ -1,4 +1,4 @@
-# Same-YAML edge inference pipeline runnable via native lmflow CLI
+# Same-YAML edge inference pipeline runnable via native lamflow CLI
 # or Python prototype (python/run_prototype.py).
 executors:
   - name: infer_pool

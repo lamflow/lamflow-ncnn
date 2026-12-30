@@ -7,15 +7,15 @@
 #include <memory>
 #include <string>
 
-#include <lmflow/flow.hpp>
-#include <lmflow/flow_platform_log.hpp>
+#include <lamflow/flow.hpp>
+#include <lamflow/flow_platform_log.hpp>
 
 #include "yolo_engine.hpp"
 #include "yolo_kernels.hpp"
 
 namespace {
 
-constexpr const char* kLogTag = "LMFlowYoloV8";
+constexpr const char* kLogTag = "LamFlowYoloV8";
 
 JavaVM* g_jvm = nullptr;
 pthread_key_t g_detach_key;
@@ -92,8 +92,8 @@ bool ValidateRgbaBufferLayout(
   return true;
 }
 
-lmflow_yolov8::YoloEngine* FromHandle(jlong handle) {
-  return reinterpret_cast<lmflow_yolov8::YoloEngine*>(handle);
+lamflow_yolov8::YoloEngine* FromHandle(jlong handle) {
+  return reinterpret_cast<lamflow_yolov8::YoloEngine*>(handle);
 }
 
 }  // namespace
@@ -104,24 +104,24 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_detach_key_ready = true;
   }
 
-  lmflow::InstallPlatformLogSink();
-  lmflow_yolov8::RegisterYoloVisionKernels();
+  lamflow::InstallPlatformLogSink();
+  lamflow_yolov8::RegisterYoloVisionKernels();
 
   __android_log_print(
       ANDROID_LOG_INFO, kLogTag,
-      "Loaded LMFlow YOLOv8n NCNN JNI bridge (Core ABI v%u)",
-      lmflow_kernel_abi_version());
+      "Loaded LamFlow YOLOv8n NCNN JNI bridge (Core ABI v%u)",
+      lamflow_kernel_abi_version());
   return JNI_VERSION_1_6;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeGpuName(JNIEnv* env, jobject) {
-  const std::string gpu = lmflow_yolov8::GetVulkanDeviceSummary();
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativeGpuName(JNIEnv* env, jobject) {
+  const std::string gpu = lamflow_yolov8::GetVulkanDeviceSummary();
   return env->NewStringUTF(gpu.c_str());
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeCreate(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativeCreate(
     JNIEnv* env, jobject, jstring yaml_str, jclass image_proxy_class) {
   if (!yaml_str || !image_proxy_class) return 0;
 
@@ -141,7 +141,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeCreate(
   env->ReleaseStringUTFChars(yaml_str, yaml_utf);
 
   std::string error;
-  auto engine = lmflow_yolov8::YoloEngine::Create(yaml, &error);
+  auto engine = lamflow_yolov8::YoloEngine::Create(yaml, &error);
   if (!engine) {
     __android_log_print(
         ANDROID_LOG_ERROR, kLogTag, "YoloEngine::Create failed: %s", error.c_str());
@@ -151,7 +151,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeCreate(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativeSubmitFrame(
     JNIEnv* env, jobject, jlong handle,
     jobject image_proxy, jobject direct_buffer,
     jint buffer_pos, jint buffer_limit,
@@ -159,10 +159,10 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
     jint rotation_deg, jboolean mirror_h, jlong timestamp_us) {
   auto* engine = FromHandle(handle);
   if (!engine || !image_proxy || !direct_buffer) {
-    return static_cast<jint>(lmflow_yolov8::SubmitStatus::kNotAdopted);
+    return static_cast<jint>(lamflow_yolov8::SubmitStatus::kNotAdopted);
   }
   if (!engine->IsRunning()) {
-    return static_cast<jint>(lmflow_yolov8::SubmitStatus::kNotAdopted);
+    return static_cast<jint>(lamflow_yolov8::SubmitStatus::kNotAdopted);
   }
 
   auto* base = static_cast<uint8_t*>(env->GetDirectBufferAddress(direct_buffer));
@@ -170,17 +170,17 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
   if (!base || !ValidateRgbaBufferLayout(
                    capacity, buffer_pos, buffer_limit,
                    width, height, row_stride, pixel_stride)) {
-    return static_cast<jint>(lmflow_yolov8::SubmitStatus::kNotAdopted);
+    return static_cast<jint>(lamflow_yolov8::SubmitStatus::kNotAdopted);
   }
 
   jmethodID close_mid = g_image_proxy_close_method.load(std::memory_order_acquire);
   if (!close_mid) {
-    return static_cast<jint>(lmflow_yolov8::SubmitStatus::kNotAdopted);
+    return static_cast<jint>(lamflow_yolov8::SubmitStatus::kNotAdopted);
   }
 
   jobject global_proxy = env->NewGlobalRef(image_proxy);
   if (!global_proxy) {
-    return static_cast<jint>(lmflow_yolov8::SubmitStatus::kNotAdopted);
+    return static_cast<jint>(lamflow_yolov8::SubmitStatus::kNotAdopted);
   }
 
   auto lease = std::make_unique<ImageProxyLease>();
@@ -189,7 +189,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
   lease->active_leases = engine->active_leases();
   lease->active_leases->fetch_add(1, std::memory_order_acq_rel);
 
-  LMFlowBuffer buf{};
+  LamFlowBuffer buf{};
   buf.data = base + buffer_pos;
   buf.ndim = 3;
   buf.shape[0] = height;
@@ -198,9 +198,9 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
   buf.strides[0] = row_stride;
   buf.strides[1] = pixel_stride;
   buf.strides[2] = 1;
-  buf.dtype = LMFLOW_DTYPE_U8;
-  buf.flags = LMFLOW_BUF_FLAG_READONLY;
-  buf.device = LMFLOW_DEVICE_CPU;
+  buf.dtype = LAMFLOW_DTYPE_U8;
+  buf.flags = LAMFLOW_BUF_FLAG_READONLY;
+  buf.device = LAMFLOW_DEVICE_CPU;
   buf.reserved[0] = 0;
   buf.reserved[1] = 0;
 
@@ -210,7 +210,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
       static_cast<int32_t>(rotation_deg), mirror_h == JNI_TRUE,
       ReleaseImageProxyLease, raw_lease);
 
-  if (status == lmflow_yolov8::SubmitStatus::kNotAdopted) {
+  if (status == lamflow_yolov8::SubmitStatus::kNotAdopted) {
     raw_lease->active_leases->fetch_sub(1, std::memory_order_acq_rel);
     env->DeleteGlobalRef(raw_lease->proxy_global_ref);
     delete raw_lease;
@@ -219,17 +219,17 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeSubmitFrame(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativePoll(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativePoll(
     JNIEnv* env, jobject, jlong handle) {
   auto* engine = FromHandle(handle);
   if (!engine) return nullptr;
-  const lmflow_yolov8::PolledResult res = engine->PollLatest();
-  const std::string telemetry = lmflow_yolov8::YoloEngine::BuildTelemetryJson(res);
+  const lamflow_yolov8::PolledResult res = engine->PollLatest();
+  const std::string telemetry = lamflow_yolov8::YoloEngine::BuildTelemetryJson(res);
   return env->NewStringUTF(telemetry.c_str());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativePause(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativePause(
     JNIEnv*, jobject, jlong handle) {
   auto* engine = FromHandle(handle);
   if (!engine) return JNI_FALSE;
@@ -237,7 +237,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativePause(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeResume(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativeResume(
     JNIEnv*, jobject, jlong handle) {
   auto* engine = FromHandle(handle);
   if (!engine) return JNI_FALSE;
@@ -251,7 +251,7 @@ Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeResume(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_dev_lmflow_yolov8_LmFlowYoloEngine_nativeDestroy(
+Java_dev_lamflow_yolov8_LamFlowYoloEngine_nativeDestroy(
     JNIEnv*, jobject, jlong handle) {
   delete FromHandle(handle);
 }

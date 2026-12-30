@@ -19,18 +19,18 @@
 #include "gpu.h"
 #endif
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 #if defined(__has_include)
-#if __has_include(<lmflow/gpu_buffer.hpp>)
-#include <lmflow/gpu_buffer.hpp>
-#define LMFLOW_NCNN_HAS_GPU_BUFFER 1
+#if __has_include(<lamflow/gpu_buffer.hpp>)
+#include <lamflow/gpu_buffer.hpp>
+#define LAMFLOW_NCNN_HAS_GPU_BUFFER 1
 #endif
 #endif
-#ifndef LMFLOW_NCNN_HAS_GPU_BUFFER
-#define LMFLOW_NCNN_HAS_GPU_BUFFER 0
+#ifndef LAMFLOW_NCNN_HAS_GPU_BUFFER
+#define LAMFLOW_NCNN_HAS_GPU_BUFFER 0
 #endif
 
-namespace lmflow_ncnn {
+namespace lamflow_ncnn {
 
 #if NCNN_VULKAN
 inline bool IsVirtualOrSoftwareGpu(const ncnn::GpuInfo& info) {
@@ -259,17 +259,17 @@ inline uint64_t QueryExtHostPointerAlignment(const ncnn::VulkanDevice*) {
 #endif  // !defined(__APPLE__)
 #endif  // NCNN_VULKAN
 
-class NcnnInferKernel : public lmflow::Kernel {
+class NcnnInferKernel : public lamflow::Kernel {
  public:
-  static void GetContract(lmflow::Contract& c) {
-#if LMFLOW_NCNN_HAS_GPU_BUFFER
-    // Accepts both built-in CPU Buffer and cross-plugin lmflow.gpu.Buffer.
+  static void GetContract(lamflow::Contract& c) {
+#if LAMFLOW_NCNN_HAS_GPU_BUFFER
+    // Accepts both built-in CPU Buffer and cross-plugin lamflow.gpu.Buffer.
     c.InputSetAny(0);
-    lmflow::gpu::RegisterType();
+    lamflow::gpu::RegisterType();
 #else
-    c.InputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
+    c.InputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
 #endif
-    c.OutputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
+    c.OutputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
   }
 
   ~NcnnInferKernel() noexcept(false) override {
@@ -277,17 +277,17 @@ class NcnnInferKernel : public lmflow::Kernel {
     loaded_ = false;
   }
 
-  lmflow::Status Initialize(lmflow::Context& cc) override {
-#if LMFLOW_NCNN_HAS_GPU_BUFFER
-    lmflow::gpu::RegisterType();
+  lamflow::Status Initialize(lamflow::Context& cc) override {
+#if LAMFLOW_NCNN_HAS_GPU_BUFFER
+    lamflow::gpu::RegisterType();
 #endif
     const char* param_cstr = nullptr;
-    if (cc.RequireOption("param_path", &param_cstr) != LMFLOW_OK ||
+    if (cc.RequireOption("param_path", &param_cstr) != LAMFLOW_OK ||
         !param_cstr || !*param_cstr) {
       return cc.Fail("NcnnInfer: option 'param_path' is required");
     }
     const char* bin_cstr = nullptr;
-    if (cc.RequireOption("bin_path", &bin_cstr) != LMFLOW_OK || !bin_cstr ||
+    if (cc.RequireOption("bin_path", &bin_cstr) != LAMFLOW_OK || !bin_cstr ||
         !*bin_cstr) {
       return cc.Fail("NcnnInfer: option 'bin_path' is required");
     }
@@ -382,19 +382,19 @@ class NcnnInferKernel : public lmflow::Kernel {
     model_loads_ += 1;
     inferences_.store(0, std::memory_order_relaxed);
     cc.CounterAdd("ncnn.model_loads", 1);
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status BeginRun(lmflow::Context& /*cc*/) override {
+  lamflow::Status BeginRun(lamflow::Context& /*cc*/) override {
     inferences_.store(0, std::memory_order_relaxed);
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Process(lmflow::Context& cc) override {
+  lamflow::Status Process(lamflow::Context& cc) override {
     if (!loaded_) {
       return cc.Fail("NcnnInfer: model not initialized");
     }
-    lmflow::Packet pkt = cc.Input(0);
+    lamflow::Packet pkt = cc.Input(0);
     if (pkt.IsEmpty()) {
       return cc.Fail("NcnnInfer: input 0 is empty");
     }
@@ -462,10 +462,10 @@ class NcnnInferKernel : public lmflow::Kernel {
       return *owned_fallback;
     };
 
-#if LMFLOW_NCNN_HAS_GPU_BUFFER
-    if (const LMFlowGpuBuffer* gpu = lmflow::gpu::TryGet(pkt)) {
-      if (gpu->dtype != LMFLOW_DTYPE_F32) {
-        return cc.Fail("NcnnInfer: LMFlowGpuBuffer input must have dtype F32");
+#if LAMFLOW_NCNN_HAS_GPU_BUFFER
+    if (const LamFlowGpuBuffer* gpu = lamflow::gpu::TryGet(pkt)) {
+      if (gpu->dtype != LAMFLOW_DTYPE_F32) {
+        return cc.Fail("NcnnInfer: LamFlowGpuBuffer input must have dtype F32");
       }
       if (gpu->ndim > 0) {
         if (const char* err =
@@ -478,7 +478,7 @@ class NcnnInferKernel : public lmflow::Kernel {
         w = static_cast<int>(gpu->width);
         mat_dims = 3;
       } else {
-        return cc.Fail("NcnnInfer: LMFlowGpuBuffer missing valid tensor shape");
+        return cc.Fail("NcnnInfer: LamFlowGpuBuffer missing valid tensor shape");
       }
 
       const uint64_t plane_elems =
@@ -492,11 +492,11 @@ class NcnnInferKernel : public lmflow::Kernel {
 #if NCNN_VULKAN
       // Path A: Same-VkDevice direct VkBuffer -> ncnn::VkMat (zero CPU touch).
       if (active_backend_ == "vulkan" && vkdev_ != nullptr &&
-          vkmat_contiguous && gpu->handle_kind == LMFLOW_GPU_HANDLE_VK_BUFFER &&
+          vkmat_contiguous && gpu->handle_kind == LAMFLOW_GPU_HANDLE_VK_BUFFER &&
           gpu->handle.vk_buffer.device == vkdev_->vkdevice() &&
           gpu->handle.vk_buffer.buffer != 0) {
-        const int wst = lmflow::gpu::WaitReady(*gpu);
-        if (wst != LMFLOW_OK) {
+        const int wst = lamflow::gpu::WaitReady(*gpu);
+        if (wst != LAMFLOW_OK) {
           return cc.Fail(
               ("NcnnInfer: GpuBuffer sync wait failed (status=" +
                std::to_string(wst) + ")")
@@ -559,9 +559,9 @@ class NcnnInferKernel : public lmflow::Kernel {
 #endif  // NCNN_VULKAN
 
       if (!ran_vkmat) {
-        std::unique_ptr<lmflow::gpu::HostMapGuard> map;
+        std::unique_ptr<lamflow::gpu::HostMapGuard> map;
         try {
-          map = std::make_unique<lmflow::gpu::HostMapGuard>(*gpu);
+          map = std::make_unique<lamflow::gpu::HostMapGuard>(*gpu);
         } catch (const std::exception& e) {
           return cc.Fail(
               (std::string("NcnnInfer: GpuBuffer host_map failed: ") + e.what())
@@ -577,7 +577,7 @@ class NcnnInferKernel : public lmflow::Kernel {
         if (active_backend_ == "vulkan" && vkdev_ != nullptr &&
             vkmat_contiguous && ext_host_align_ > 0) {
           uint64_t mapped_cap = static_cast<uint64_t>(map->byte_size());
-          if (gpu->handle_kind == LMFLOW_GPU_HANDLE_VK_BUFFER &&
+          if (gpu->handle_kind == LAMFLOW_GPU_HANDLE_VK_BUFFER &&
               gpu->handle.vk_buffer.offset == 0 &&
               gpu->handle.vk_buffer.allocation_size >= mapped_cap &&
               (gpu->handle.vk_buffer.allocation_size % ext_host_align_) == 0) {
@@ -647,16 +647,16 @@ class NcnnInferKernel : public lmflow::Kernel {
         }
       }
     } else
-#endif  // LMFLOW_NCNN_HAS_GPU_BUFFER
+#endif  // LAMFLOW_NCNN_HAS_GPU_BUFFER
     {
-      LMFlowBuffer buf{};
+      LamFlowBuffer buf{};
       if (!pkt.AsBuffer(&buf)) {
         return cc.Fail("NcnnInfer: input 0 must be a Buffer or GpuBuffer");
       }
-      if (buf.device != LMFLOW_DEVICE_CPU) {
+      if (buf.device != LAMFLOW_DEVICE_CPU) {
         return cc.Fail("NcnnInfer: only CPU buffers are supported on input 0");
       }
-      if (buf.dtype != LMFLOW_DTYPE_F32) {
+      if (buf.dtype != LAMFLOW_DTYPE_F32) {
         return cc.Fail("NcnnInfer: input buffer must have dtype F32");
       }
       if (!buf.data) {
@@ -713,10 +713,10 @@ class NcnnInferKernel : public lmflow::Kernel {
       out_shape.push_back(out.w);
     }
 
-    LMFlowBuffer out_buf{};
-    lmflow::Packet out_pkt = lmflow::Packet::NewBuffer(
+    LamFlowBuffer out_buf{};
+    lamflow::Packet out_pkt = lamflow::Packet::NewBuffer(
         static_cast<uint32_t>(out_shape.size()), out_shape.data(),
-        LMFLOW_DTYPE_F32, &out_buf);
+        LAMFLOW_DTYPE_F32, &out_buf);
     if (out_pkt.IsEmpty() || !out_buf.data) {
       return cc.Fail("NcnnInfer: failed to allocate output Buffer packet");
     }
@@ -766,17 +766,17 @@ class NcnnInferKernel : public lmflow::Kernel {
     inferences_.fetch_add(1, std::memory_order_relaxed);
     cc.CounterAdd("ncnn.inferences", 1);
     cc.Emit(0, std::move(out_pkt));
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Shutdown(lmflow::Context& /*cc*/) override {
+  lamflow::Status Shutdown(lamflow::Context& /*cc*/) override {
     net_.clear();
     loaded_ = false;
 #if NCNN_VULKAN
     vkdev_ = nullptr;
     ext_host_align_ = 0;
 #endif
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
  private:
@@ -801,4 +801,4 @@ class NcnnInferKernel : public lmflow::Kernel {
   std::atomic<int64_t> inferences_{0};
 };
 
-}  // namespace lmflow_ncnn
+}  // namespace lamflow_ncnn

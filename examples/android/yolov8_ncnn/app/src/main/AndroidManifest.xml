@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.LMFlowCameraX">
+        android:theme="@style/Theme.LamFlowCameraX">
         <activity
             android:name=".YoloCameraActivity"
             android:exported="true"

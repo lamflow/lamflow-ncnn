@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.LMFlowCameraX" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.LamFlowCameraX" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">#00B8D4</item>
         <item name="colorPrimaryVariant">#0088A3</item>
         <item name="colorOnPrimary">#0B1020</item>

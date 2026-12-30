@@ -1,22 +1,22 @@
 schema_version: 1
-name: lmflow-ncnn
+name: lamflow-ncnn
 version: 0.2.1
 license: Apache-2.0
-repository: https://github.com/lmflow-ai/lmflow-ncnn
-description: Out-of-tree Tencent NCNN edge & mobile inference plugin (CPU + Vulkan, LMFlowGpuBuffer zero-copy) for LMFlow.
+repository: https://github.com/lamflow/lamflow-ncnn
+description: Out-of-tree Tencent NCNN edge & mobile inference plugin (CPU + Vulkan, LamFlowGpuBuffer zero-copy) for LamFlow.
 abi:
   core_abi_version: 6
   plugin_abi_version: 3
-  min_lmflow_version: "0.7.0"
+  min_lamflow_version: "0.7.0"
   required_features: []
   optional_features:
     - gpu_buffer_v1
     - graph_reset
-library_target: lmflow_ncnn
-static_library_target: lmflow_ncnn_static
+library_target: lamflow_ncnn
+static_library_target: lamflow_ncnn_static
 kernels:
   - name: NcnnInfer
-    summary: Loads NCNN .param/.bin weights once in Initialize, runs thread-safe ncnn::Extractor inference on CPU Buffer or LMFlowGpuBuffer with optional Vulkan compute, and preserves weights across Graph::reset().
+    summary: Loads NCNN .param/.bin weights once in Initialize, runs thread-safe ncnn::Extractor inference on CPU Buffer or LamFlowGpuBuffer with optional Vulkan compute, and preserves weights across Graph::reset().
     inputs:
       - { index: 0, name: tensor, type: any, optional: false }
     outputs:

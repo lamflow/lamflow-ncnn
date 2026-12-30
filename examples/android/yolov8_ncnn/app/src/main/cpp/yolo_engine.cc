@@ -7,16 +7,16 @@
 
 #include "yolo_kernels.hpp"
 
-namespace lmflow_yolov8 {
+namespace lamflow_yolov8 {
 
 namespace {
 
-void DrainPoller(LMFlowPoller* poller) {
+void DrainPoller(LamFlowPoller* poller) {
   if (!poller) return;
   while (true) {
-    LMFlowPacket pkt{};
-    if (lmflow_poller_try_next_status(poller, &pkt) != LMFLOW_OK) break;
-    lmflow_packet_drop(&pkt);
+    LamFlowPacket pkt{};
+    if (lamflow_poller_try_next_status(poller, &pkt) != LAMFLOW_OK) break;
+    lamflow_packet_drop(&pkt);
   }
 }
 
@@ -27,37 +27,37 @@ std::unique_ptr<YoloEngine> YoloEngine::Create(
   RegisterYoloVisionKernels();
 
   std::unique_ptr<YoloEngine> engine(new YoloEngine());
-  engine->graph_ = lmflow_graph_new();
+  engine->graph_ = lamflow_graph_new();
   if (!engine->graph_) {
-    if (error_out) *error_out = "lmflow_graph_new returned null";
+    if (error_out) *error_out = "lamflow_graph_new returned null";
     return nullptr;
   }
 
-  LMFlowStatus st = lmflow_graph_init_from_yaml(engine->graph_, yaml.c_str());
-  if (st != LMFLOW_OK) {
+  LamFlowStatus st = lamflow_graph_init_from_yaml(engine->graph_, yaml.c_str());
+  if (st != LAMFLOW_OK) {
     if (error_out) {
-      const char* err = lmflow_last_error();
-      *error_out = (err && err[0]) ? err : "lmflow_graph_init_from_yaml failed";
+      const char* err = lamflow_last_error();
+      *error_out = (err && err[0]) ? err : "lamflow_graph_init_from_yaml failed";
     }
     return nullptr;
   }
 
-  engine->input_ = lmflow_graph_input(engine->graph_, "camera_rgba");
+  engine->input_ = lamflow_graph_input(engine->graph_, "camera_rgba");
   if (!engine->input_) {
-    if (error_out) *error_out = lmflow_last_error();
+    if (error_out) *error_out = lamflow_last_error();
     return nullptr;
   }
 
-  engine->det_poller_ = lmflow_graph_add_poller_bounded(
-      engine->graph_, "detections_json", 1, LMFLOW_POLLER_LATEST);
+  engine->det_poller_ = lamflow_graph_add_poller_bounded(
+      engine->graph_, "detections_json", 1, LAMFLOW_POLLER_LATEST);
   if (!engine->det_poller_) {
-    if (error_out) *error_out = lmflow_last_error();
+    if (error_out) *error_out = lamflow_last_error();
     return nullptr;
   }
 
-  st = lmflow_graph_start(engine->graph_);
-  if (st != LMFLOW_OK) {
-    if (error_out) *error_out = lmflow_last_error();
+  st = lamflow_graph_start(engine->graph_);
+  if (st != LAMFLOW_OK) {
+    if (error_out) *error_out = lamflow_last_error();
     return nullptr;
   }
 
@@ -72,23 +72,23 @@ YoloEngine::~YoloEngine() {
   accepting_.store(false, std::memory_order_release);
   std::unique_lock<std::shared_mutex> lock(lifecycle_mu_);
   if (graph_ && state_ == State::kRunning) {
-    lmflow_graph_close_all_inputs(graph_);
-    if (lmflow_graph_wait_done_timeout(graph_, 2000) == LMFLOW_ERR_TIMEOUT) {
-      lmflow_graph_cancel(graph_);
-      lmflow_graph_wait_done(graph_);
+    lamflow_graph_close_all_inputs(graph_);
+    if (lamflow_graph_wait_done_timeout(graph_, 2000) == LAMFLOW_ERR_TIMEOUT) {
+      lamflow_graph_cancel(graph_);
+      lamflow_graph_wait_done(graph_);
     }
   }
   DrainPollersLocked();
   if (input_) {
-    lmflow_input_free(input_);
+    lamflow_input_free(input_);
     input_ = nullptr;
   }
   if (det_poller_) {
-    lmflow_poller_free(det_poller_);
+    lamflow_poller_free(det_poller_);
     det_poller_ = nullptr;
   }
   if (graph_) {
-    lmflow_graph_free(graph_);
+    lamflow_graph_free(graph_);
     graph_ = nullptr;
   }
   state_ = State::kDestroyed;
@@ -107,11 +107,11 @@ int64_t YoloEngine::NextMonotonicTimestampUs(int64_t requested_us) {
 }
 
 SubmitStatus YoloEngine::SubmitZeroCopyFrame(
-    const LMFlowBuffer& buffer,
+    const LamFlowBuffer& buffer,
     int64_t timestamp_us,
     int32_t rotation_deg,
     bool mirror_h,
-    LMFlowBufferReleaseFn release_fn,
+    LamFlowBufferReleaseFn release_fn,
     void* user_data) {
   if (!accepting_.load(std::memory_order_acquire)) {
     return SubmitStatus::kNotAdopted;
@@ -123,16 +123,16 @@ SubmitStatus YoloEngine::SubmitZeroCopyFrame(
   }
 
   const int64_t ts = NextMonotonicTimestampUs(timestamp_us);
-  LMFlowPacket raw = lmflow_packet_adopt_buffer(&buffer, ts, release_fn, user_data);
+  LamFlowPacket raw = lamflow_packet_adopt_buffer(&buffer, ts, release_fn, user_data);
   if (raw.payload == nullptr) {
     return SubmitStatus::kNotAdopted;
   }
 
-  lmflow_packet_set_metadata_i64(&raw, "rotation_deg", static_cast<int64_t>(rotation_deg));
-  lmflow_packet_set_metadata_i64(&raw, "mirror_h", mirror_h ? 1 : 0);
+  lamflow_packet_set_metadata_i64(&raw, "rotation_deg", static_cast<int64_t>(rotation_deg));
+  lamflow_packet_set_metadata_i64(&raw, "mirror_h", mirror_h ? 1 : 0);
 
-  const LMFlowStatus st = lmflow_input_try_send(input_, raw);
-  if (st == LMFLOW_OK) {
+  const LamFlowStatus st = lamflow_input_try_send(input_, raw);
+  if (st == LAMFLOW_OK) {
     submitted_frames_.fetch_add(1, std::memory_order_relaxed);
     return SubmitStatus::kAccepted;
   }
@@ -147,16 +147,16 @@ bool YoloEngine::Pause(int64_t timeout_ms) {
   if (!graph_ || state_ == State::kDestroyed) return false;
   if (state_ == State::kPaused) return true;
 
-  lmflow_graph_close_all_inputs(graph_);
-  LMFlowStatus st = lmflow_graph_wait_done_timeout(graph_, timeout_ms);
-  if (st == LMFLOW_ERR_TIMEOUT) {
-    lmflow_graph_cancel(graph_);
-    st = lmflow_graph_wait_done(graph_);
+  lamflow_graph_close_all_inputs(graph_);
+  LamFlowStatus st = lamflow_graph_wait_done_timeout(graph_, timeout_ms);
+  if (st == LAMFLOW_ERR_TIMEOUT) {
+    lamflow_graph_cancel(graph_);
+    st = lamflow_graph_wait_done(graph_);
   }
 
   DrainPollersLocked();
   state_ = State::kPaused;
-  return st == LMFLOW_OK || st == LMFLOW_ERR_CANCELLED;
+  return st == LAMFLOW_OK || st == LAMFLOW_ERR_CANCELLED;
 }
 
 bool YoloEngine::Resume(std::string* error_out) {
@@ -168,14 +168,14 @@ bool YoloEngine::Resume(std::string* error_out) {
   if (state_ == State::kRunning) return true;
 
   // Reuse initialized kernels & loaded NCNN weights across Graph::reset().
-  LMFlowStatus st = lmflow_graph_reset(graph_);
-  if (st != LMFLOW_OK) {
-    if (error_out) *error_out = lmflow_last_error();
+  LamFlowStatus st = lamflow_graph_reset(graph_);
+  if (st != LAMFLOW_OK) {
+    if (error_out) *error_out = lamflow_last_error();
     return false;
   }
-  st = lmflow_graph_start(graph_);
-  if (st != LMFLOW_OK) {
-    if (error_out) *error_out = lmflow_last_error();
+  st = lamflow_graph_start(graph_);
+  if (st != LAMFLOW_OK) {
+    if (error_out) *error_out = lamflow_last_error();
     return false;
   }
 
@@ -192,9 +192,9 @@ PolledResult YoloEngine::PollLatest() {
   if (!graph_ || state_ == State::kDestroyed) return out;
 
   if (det_poller_) {
-    LMFlowPacket raw{};
-    if (lmflow_poller_try_next_status(det_poller_, &raw) == LMFLOW_OK) {
-      lmflow::Packet pkt = lmflow::Packet::Adopt(raw);
+    LamFlowPacket raw{};
+    if (lamflow_poller_try_next_status(det_poller_, &raw) == LAMFLOW_OK) {
+      lamflow::Packet pkt = lamflow::Packet::Adopt(raw);
       const char* str = nullptr;
       if (pkt.AsStr(&str) && str) {
         out.detections_json.assign(str);
@@ -218,15 +218,15 @@ EngineStats YoloEngine::SnapshotStatsLocked() const {
   s.ingress_drops = ingress_drops_.load(std::memory_order_relaxed);
   s.active_leases = active_leases_->load(std::memory_order_relaxed);
   if (det_poller_) {
-    s.poller_drops = lmflow_poller_dropped_count(det_poller_);
+    s.poller_drops = lamflow_poller_dropped_count(det_poller_);
   }
   if (graph_) {
-    s.total_queued = static_cast<uint64_t>(lmflow_graph_total_queued(graph_));
-    const size_t n = lmflow_graph_num_nodes(graph_);
+    s.total_queued = static_cast<uint64_t>(lamflow_graph_total_queued(graph_));
+    const size_t n = lamflow_graph_num_nodes(graph_);
     for (size_t i = 0; i < n; ++i) {
-      LMFlowNodeStats ns{};
+      LamFlowNodeStats ns{};
       ns.struct_size = sizeof(ns);
-      if (!lmflow_graph_node_stats(graph_, i, &ns) || !ns.node_name) continue;
+      if (!lamflow_graph_node_stats(graph_, i, &ns) || !ns.node_name) continue;
       const double avg = ns.processed > 0
           ? static_cast<double>(ns.total_process_us) / static_cast<double>(ns.processed)
           : 0.0;
@@ -275,4 +275,4 @@ std::string YoloEngine::BuildTelemetryJson(const PolledResult& result) {
   return out;
 }
 
-}  // namespace lmflow_yolov8
+}  // namespace lamflow_yolov8

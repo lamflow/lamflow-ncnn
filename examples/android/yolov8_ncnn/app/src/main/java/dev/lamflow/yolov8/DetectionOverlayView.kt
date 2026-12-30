@@ -1,4 +1,4 @@
-package dev.lmflow.yolov8
+package dev.lamflow.yolov8
 
 import android.content.Context
 import android.graphics.Canvas

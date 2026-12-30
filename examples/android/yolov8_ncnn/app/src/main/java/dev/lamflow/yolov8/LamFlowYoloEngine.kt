@@ -1,4 +1,4 @@
-package dev.lmflow.yolov8
+package dev.lamflow.yolov8
 
 import android.graphics.PixelFormat
 import androidx.camera.core.ImageProxy
@@ -48,7 +48,7 @@ data class YoloTelemetry(
     val result: YoloFrameResult?,
 )
 
-class LmFlowYoloEngine private constructor(
+class LamFlowYoloEngine private constructor(
     private var nativeHandle: Long,
 ) : Closeable {
 
@@ -143,15 +143,15 @@ class LmFlowYoloEngine private constructor(
         private const val SUBMIT_NOT_ADOPTED = 2
 
         init {
-            System.loadLibrary("lmflow_yolov8_jni")
+            System.loadLibrary("lamflow_yolov8_jni")
         }
 
         fun gpuName(): String = nativeGpuName()
 
-        fun create(yaml: String): LmFlowYoloEngine {
+        fun create(yaml: String): LamFlowYoloEngine {
             val handle = nativeCreate(yaml, ImageProxy::class.java)
-            require(handle != 0L) { "Failed to create LMFlow YOLOv8n graph; inspect logcat LMFlowYoloV8" }
-            return LmFlowYoloEngine(handle)
+            require(handle != 0L) { "Failed to create LamFlow YOLOv8n graph; inspect logcat LamFlowYoloV8" }
+            return LamFlowYoloEngine(handle)
         }
 
         @JvmStatic

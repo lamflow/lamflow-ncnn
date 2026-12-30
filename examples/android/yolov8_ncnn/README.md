@@ -1,6 +1,6 @@
-# LMFlow + NCNN Real-Time YOLOv8n Android Vision App
+# LamFlow + NCNN Real-Time YOLOv8n Android Vision App
 
-Self-contained Android (`arm64-v8a`) camera object detection demo powered by **LMFlow v0.7.0** and the unmodified `NcnnInfer` kernel from `lmflow-ncnn` running **YOLOv8n** (COCO 80 classes) with live **CPU 4T ↔ Vulkan FP16 GPU** backend switching.
+Self-contained Android (`arm64-v8a`) camera object detection demo powered by **LamFlow v0.7.0** and the unmodified `NcnnInfer` kernel from `lamflow-ncnn` running **YOLOv8n** (COCO 80 classes) with live **CPU 4T ↔ Vulkan FP16 GPU** backend switching.
 
 ## Pipeline Architecture
 
@@ -9,7 +9,7 @@ Defined declaratively in [`app/src/main/assets/yolo_pipeline.yaml`](app/src/main
 ```text
 CameraX RGBA_8888 (zero-copy DirectByteBuffer + ImageProxy lease)
   └─► preprocess (YoloPreprocessKernel: rotation + mirror + bilinear letterbox -> [3, H, W] F32)
-        ├──► input_tensor ──► infer (lmflow-ncnn NcnnInfer: CPU 4T or Vulkan FP16) ──► raw_output ──┐
+        ├──► input_tensor ──► infer (lamflow-ncnn NcnnInfer: CPU 4T or Vulkan FP16) ──► raw_output ──┐
         └──► frame_meta (upright dimensions & letterbox scale/pad) ─────────────────────────────────┴─► postprocess (YoloDecodeKernel: DFL + NMS)
                                                                                                          │
                                                                                                          ▼
@@ -17,10 +17,10 @@ CameraX RGBA_8888 (zero-copy DirectByteBuffer + ImageProxy lease)
 ```
 
 ### What This Demo Showcases
-- **Zero-copy camera ingress**: CameraX `ImageProxy` RGBA buffers are adopted via `lmflow_packet_adopt_buffer()` and released automatically on worker completion via an external release callback (`Leases` stays `0–1` with zero frame leaks).
-- **Timestamp-synchronized LMFlow DAG fan-out / join**: `preprocess` fans out `input_tensor` and `frame_meta` at the exact same timestamp; `postprocess` joins `raw_output` from the unmodified `NcnnInfer` kernel with `frame_meta` with zero global mutable state.
+- **Zero-copy camera ingress**: CameraX `ImageProxy` RGBA buffers are adopted via `lamflow_packet_adopt_buffer()` and released automatically on worker completion via an external release callback (`Leases` stays `0–1` with zero frame leaks).
+- **Timestamp-synchronized LamFlow DAG fan-out / join**: `preprocess` fans out `input_tensor` and `frame_meta` at the exact same timestamp; `postprocess` joins `raw_output` from the unmodified `NcnnInfer` kernel with `frame_meta` with zero global mutable state.
 - **Live backend & resolution switching**: toggle **CPU 4T (FP16)** vs **Vulkan FP16 GPU** and **320px** vs **640px** on the fly.
-- **Warm `Graph::reset()` weight reuse**: tapping **Graph Reset** pauses and resets the LMFlow graph (`Session #` increments) while keeping NCNN model weights resident (`loads=1`).
+- **Warm `Graph::reset()` weight reuse**: tapping **Graph Reset** pauses and resets the LamFlow graph (`Session #` increments) while keeping NCNN model weights resident (`loads=1`).
 
 ## Build & Install
 
@@ -33,7 +33,7 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 ```
 
 On first build, Gradle automatically downloads and SHA-256 verifies:
-1. Prebuilt **LMFlow `v0.7.0`** `android-arm64` SDK tarball
+1. Prebuilt **LamFlow `v0.7.0`** `android-arm64` SDK tarball
 2. Prebuilt **Tencent NCNN `20261020`** `android-vulkan` SDK archive
 3. Pinned **YOLOv8n NCNN** weights (`yolov8n.ncnn.param` + `yolov8n.ncnn.bin`)
 
@@ -41,10 +41,10 @@ On first build, Gradle automatically downloads and SHA-256 verifies:
 
 ```bash
 ./gradlew assembleDebug \
-  -PlmflowSdkDir=/path/to/lmflow-v0.7.0-android-arm64 \
+  -PlamflowSdkDir=/path/to/lamflow-v0.7.0-android-arm64 \
   -PncnnSdkDir=/path/to/ncnn-20261020-android-vulkan/arm64-v8a \
   -Pyolov8ModelDir=/path/to/yolov8_model_dir \
-  -PlmflowNdkVersion=27.2.12479018
+  -PlamflowNdkVersion=27.2.12479018
 ```
 
 ## Real-Device Verification (`arm64-v8a` + Adreno 840 Vulkan GPU)

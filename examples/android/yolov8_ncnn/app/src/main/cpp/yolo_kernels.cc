@@ -10,12 +10,12 @@
 #include <string>
 #include <vector>
 
-#include <lmflow/flow.hpp>
+#include <lamflow/flow.hpp>
 
-// Reuse the exact unmodified lmflow-ncnn inference kernel.
+// Reuse the exact unmodified lamflow-ncnn inference kernel.
 #include "ncnn_infer.hpp"
 
-namespace lmflow_yolov8 {
+namespace lamflow_yolov8 {
 
 namespace {
 
@@ -96,30 +96,30 @@ inline float ComputeIoU(const Detection& a, const Detection& b) {
 
 // Converts a zero-copy CameraX RGBA_8888 ImageProxy buffer directly into an upright
 // letterbox-padded [3, pad_h, pad_w] float32 RGB CHW tensor in [0, 1] for YOLOv8n.
-class YoloPreprocessKernel : public lmflow::Kernel {
+class YoloPreprocessKernel : public lamflow::Kernel {
  public:
-  static void GetContract(lmflow::Contract& c) {
-    c.InputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
-    c.OutputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
-    c.OutputSetBuiltin(1, LMFLOW_TYPE_STR);
+  static void GetContract(lamflow::Contract& c) {
+    c.InputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
+    c.OutputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
+    c.OutputSetBuiltin(1, LAMFLOW_TYPE_STR);
   }
 
-  lmflow::Status Initialize(lmflow::Context& cc) override {
+  lamflow::Status Initialize(lamflow::Context& cc) override {
     int64_t ts = cc.OptionI64("target_size", 320);
     ts = std::clamp<int64_t>(ts, 160, 640);
     target_size_ = static_cast<int>(((ts + 31) / 32) * 32);
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Process(lmflow::Context& cc) override {
+  lamflow::Status Process(lamflow::Context& cc) override {
     const auto t0 = std::chrono::steady_clock::now();
 
-    lmflow::Packet pkt = cc.Input(0);
-    if (pkt.IsEmpty()) return lmflow::Status::Ok();
+    lamflow::Packet pkt = cc.Input(0);
+    if (pkt.IsEmpty()) return lamflow::Status::Ok();
 
-    LMFlowBuffer src{};
-    if (!pkt.AsBuffer(&src) || src.device != LMFLOW_DEVICE_CPU ||
-        src.dtype != LMFLOW_DTYPE_U8 || src.ndim != 3 || src.shape[2] < 3 ||
+    LamFlowBuffer src{};
+    if (!pkt.AsBuffer(&src) || src.device != LAMFLOW_DEVICE_CPU ||
+        src.dtype != LAMFLOW_DTYPE_U8 || src.ndim != 3 || src.shape[2] < 3 ||
         src.data == nullptr) {
       return cc.Fail("YoloPreprocessKernel expects CPU U8 [H, W, 3+] RGBA buffer");
     }
@@ -163,9 +163,9 @@ class YoloPreprocessKernel : public lmflow::Kernel {
     const int pad_top = (pad_h - new_h) / 2;
 
     const int64_t out_shape[3] = {3, pad_h, pad_w};
-    LMFlowBuffer out_buf{};
-    lmflow::Packet tensor_pkt = lmflow::Packet::NewBufferUninitialized(
-        3, out_shape, LMFLOW_DTYPE_F32, &out_buf);
+    LamFlowBuffer out_buf{};
+    lamflow::Packet tensor_pkt = lamflow::Packet::NewBufferUninitialized(
+        3, out_shape, LAMFLOW_DTYPE_F32, &out_buf);
     if (tensor_pkt.IsEmpty() || out_buf.data == nullptr) {
       return cc.Fail("YoloPreprocessKernel failed to allocate CHW F32 tensor");
     }
@@ -256,8 +256,8 @@ class YoloPreprocessKernel : public lmflow::Kernel {
         R"JSON({"img_w":%d,"img_h":%d,"pad_w":%d,"pad_h":%d,"pad_x":%d,"pad_y":%d,"scale":%.6f,"pre_us":%lld})JSON",
         upright_w, upright_h, pad_w, pad_h, pad_left, pad_top, scale,
         static_cast<long long>(pre_us));
-    cc.Emit(1, lmflow::Packet::FromStr(meta).At(ts));
-    return lmflow::Status::Ok();
+    cc.Emit(1, lamflow::Packet::FromStr(meta).At(ts));
+    return lamflow::Status::Ok();
   }
 
  private:
@@ -269,15 +269,15 @@ class YoloPreprocessKernel : public lmflow::Kernel {
 
 // Decodes YOLOv8n [num_anchors, 144] DFL+class logits from NcnnInfer joined with
 // timestamp-matched frame_meta into normalized upright bounding boxes JSON.
-class YoloDecodeKernel : public lmflow::Kernel {
+class YoloDecodeKernel : public lamflow::Kernel {
  public:
-  static void GetContract(lmflow::Contract& c) {
-    c.InputSetBuiltin(0, LMFLOW_TYPE_BUFFER);
-    c.InputSetBuiltin(1, LMFLOW_TYPE_STR);
-    c.OutputSetBuiltin(0, LMFLOW_TYPE_STR);
+  static void GetContract(lamflow::Contract& c) {
+    c.InputSetBuiltin(0, LAMFLOW_TYPE_BUFFER);
+    c.InputSetBuiltin(1, LAMFLOW_TYPE_STR);
+    c.OutputSetBuiltin(0, LAMFLOW_TYPE_STR);
   }
 
-  lmflow::Status Initialize(lmflow::Context& cc) override {
+  lamflow::Status Initialize(lamflow::Context& cc) override {
     score_thresh_ = static_cast<float>(
         std::clamp(cc.OptionF64("score_threshold", 0.30), 0.05, 0.95));
     nms_thresh_ = static_cast<float>(
@@ -285,19 +285,19 @@ class YoloDecodeKernel : public lmflow::Kernel {
     max_detections_ = static_cast<int>(
         std::clamp<int64_t>(cc.OptionI64("max_detections", 25), 1, 100));
     logit_thresh_ = std::log(score_thresh_ / (1.0f - score_thresh_));
-    return lmflow::Status::Ok();
+    return lamflow::Status::Ok();
   }
 
-  lmflow::Status Process(lmflow::Context& cc) override {
+  lamflow::Status Process(lamflow::Context& cc) override {
     const auto t0 = std::chrono::steady_clock::now();
 
-    lmflow::Packet raw_pkt = cc.Input(0);
-    lmflow::Packet meta_pkt = cc.Input(1);
-    if (raw_pkt.IsEmpty() || meta_pkt.IsEmpty()) return lmflow::Status::Ok();
+    lamflow::Packet raw_pkt = cc.Input(0);
+    lamflow::Packet meta_pkt = cc.Input(1);
+    if (raw_pkt.IsEmpty() || meta_pkt.IsEmpty()) return lamflow::Status::Ok();
 
-    LMFlowBuffer raw{};
-    if (!raw_pkt.AsBuffer(&raw) || raw.device != LMFLOW_DEVICE_CPU ||
-        raw.dtype != LMFLOW_DTYPE_F32 || raw.data == nullptr) {
+    LamFlowBuffer raw{};
+    if (!raw_pkt.AsBuffer(&raw) || raw.device != LAMFLOW_DEVICE_CPU ||
+        raw.dtype != LAMFLOW_DTYPE_F32 || raw.data == nullptr) {
       return cc.Fail("YoloDecodeKernel expects CPU F32 output buffer from NcnnInfer");
     }
 
@@ -461,8 +461,8 @@ class YoloDecodeKernel : public lmflow::Kernel {
     }
     json.append("]}");
 
-    cc.Emit(0, lmflow::Packet::FromStr(json.c_str()).At(raw_pkt.Timestamp()));
-    return lmflow::Status::Ok();
+    cc.Emit(0, lamflow::Packet::FromStr(json.c_str()).At(raw_pkt.Timestamp()));
+    return lamflow::Status::Ok();
   }
 
  private:
@@ -479,15 +479,15 @@ class YoloDecodeKernel : public lmflow::Kernel {
 void RegisterYoloVisionKernels() {
   static std::once_flag once;
   std::call_once(once, []() {
-    lmflow::RegisterKernel<YoloPreprocessKernel>("YoloPreprocessKernel");
-    lmflow::RegisterKernel<lmflow_ncnn::NcnnInferKernel>("NcnnInfer");
-    lmflow::RegisterKernel<YoloDecodeKernel>("YoloDecodeKernel");
+    lamflow::RegisterKernel<YoloPreprocessKernel>("YoloPreprocessKernel");
+    lamflow::RegisterKernel<lamflow_ncnn::NcnnInferKernel>("NcnnInfer");
+    lamflow::RegisterKernel<YoloDecodeKernel>("YoloDecodeKernel");
   });
 }
 
 std::string GetVulkanDeviceSummary() {
 #if NCNN_VULKAN
-  const int idx = lmflow_ncnn::EnsureVulkanDevice(-1);
+  const int idx = lamflow_ncnn::EnsureVulkanDevice(-1);
   if (idx >= 0) {
     const char* name = ncnn::get_gpu_info(idx).device_name();
     if (name && *name) return std::string(name);
@@ -496,4 +496,4 @@ std::string GetVulkanDeviceSummary() {
   return "unavailable";
 }
 
-}  // namespace lmflow_yolov8
+}  // namespace lamflow_yolov8
