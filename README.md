@@ -7,7 +7,7 @@
 
 Out-of-tree **Plugin ABI v3** edge & mobile inference plugin for [LamFlow](https://github.com/lamflow/lamflow) wrapping [Tencent NCNN](https://github.com/Tencent/ncnn) — a lightweight ARM/embedded/Android counterpart to [`lamflow-onnx`](https://github.com/lamflow/lamflow-onnx).
 
-Zero changes to **Core ABI v6** or **Plugin ABI v3**: builds cleanly against prebuilt LamFlow `v0.7.0+` SDK tarballs (`linux-x86_64`, `macos-arm64`, `linux-aarch64`, and `android-arm64`) as both:
+Zero changes to **Core ABI v6** or **Plugin ABI v3**: builds cleanly against prebuilt LamFlow `v0.12.0+` SDK tarballs (`linux-x86_64`, `macos-arm64`, `linux-aarch64`, and `android-arm64`) as both:
 - **Dynamic plugin (`liblamflow_ncnn.{so,dylib,dll}`)** via `lamflow_add_plugin()` for desktop / edge Linux CLI (`LAMFLOW_KERNEL_PATH`) and Python (`lamflow.load_plugin()`).
 - **Static library (`liblamflow_ncnn_static.a`)** via `#include <lamflow_ncnn/register.hpp>` for Android (`arm64-v8a`), iOS, and embedded binaries with no `dlopen`.
 
@@ -63,9 +63,9 @@ lamflow kernels --json --contracts | grep NcnnInfer
 ## Build from Source (Prebuilt LamFlow SDK + Prebuilt NCNN)
 
 ```bash
-# 1. Download prebuilt LamFlow v0.9.0 SDK (linux-x86_64; or run install.sh)
+# 1. Download prebuilt LamFlow v0.12.0 SDK (linux-x86_64; or run install.sh)
 mkdir -p .cache/lamflow-sdk .cache/ncnn
-curl -fsSL https://github.com/lamflow/lamflow/releases/download/v0.9.0/lamflow-v0.9.0-linux-x86_64.tar.gz \
+curl -fsSL https://github.com/lamflow/lamflow/releases/download/v0.12.0/lamflow-v0.12.0-linux-x86_64.tar.gz \
   | tar -xz -C .cache/lamflow-sdk --strip-components=1
 
 # 2. Download prebuilt NCNN (Ubuntu 24.04; on macOS use `brew install ncnn`)
@@ -100,7 +100,7 @@ Then link `lamflow_ncnn_static` into your Android JNI library and call `lamflow_
 Run the exact same [`pipelines/edge_classify.yaml`](pipelines/edge_classify.yaml) with zero edits via both `lamflow` (`lamflow.load_plugin()` + `lamflow.Graph.from_yaml()`) and the native `lamflow` CLI:
 
 ```bash
-pip install lamflow>=0.7.0
+pip install lamflow>=0.12.0
 python3 python/run_prototype.py \
   --cli .cache/lamflow-sdk/bin/lamflow \
   --plugin-dir build
